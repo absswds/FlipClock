@@ -86,16 +86,18 @@ jobs:
         shell: bash
         run: |
           mkdir -p release-assets
+          # A manual run on a branch such as feature/x must not put "/" in a file name.
+          REF="${GITHUB_REF_NAME//\//-}"
           cd web/dist
-          zip -r "../../release-assets/flipclock-web-${GITHUB_REF_NAME}.zip" .
+          zip -r "../../release-assets/flipclock-web-${REF}.zip" .
           cd ../..
-          cp app/build/outputs/apk/release/app-release.apk "release-assets/flipclock-android-${GITHUB_REF_NAME}.apk"
-          cp desktop/flipclock-desktop.exe "release-assets/flipclock-desktop-${GITHUB_REF_NAME}.exe"
+          cp app/build/outputs/apk/release/app-release.apk "release-assets/flipclock-android-${REF}.apk"
+          cp desktop/flipclock-desktop.exe "release-assets/flipclock-desktop-${REF}.exe"
 
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: flipclock-${{ github.ref_name }}-packages
+          name: flipclock-packages
           path: release-assets/*
 
       - name: Upload GitHub Release assets
