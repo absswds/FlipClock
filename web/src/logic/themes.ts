@@ -147,3 +147,27 @@ export const allThemes: ClockTheme[] = [
 export function byId(id: string): ClockTheme {
   return allThemes.find((t) => t.id === id) ?? PaperDesk;
 }
+
+/** Colours for controls and panels. Port of toolColors() in ProductivityScreens.kt. */
+export function toolColors(theme: ClockTheme) {
+  const isLight = luminance(theme.background) > 0.5;
+  return {
+    isLight,
+    panel: isLight ? theme.cardTop : '#17171A',
+    border: isLight ? theme.cardEdge : '#333338',
+    textPrimary: isLight ? '#2D241B' : '#F4F4F5',
+    textSecondary: theme.date,
+    accent: theme.accent,
+    accentText: luminance(theme.accent) > 0.55 ? '#19130D' : '#FFFFFF',
+    navBackground: isLight ? 'rgba(255,255,255,0.82)' : 'rgba(24,24,27,0.86)',
+    navActive: isLight ? `${theme.accent}29` : '#2C2C30',
+  };
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}

@@ -98,4 +98,23 @@ describe('TimerScreen', () => {
     render(<TimerScreen {...props} />);
     expect(alertComplete).toHaveBeenCalledTimes(0);
   });
+
+  it('offers to resume a paused timer instead of starting a new one', () => {
+    const onStart = vi.fn();
+
+    render(
+      <TimerScreen
+        theme={ClassicBlack}
+        state={makeState({ remainingMillis: 90_000 })}
+        onStart={onStart}
+        onPause={vi.fn()}
+        onReset={vi.fn()}
+        lang="zh"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '继续' }));
+
+    expect(onStart).toHaveBeenCalledWith();
+  });
 });

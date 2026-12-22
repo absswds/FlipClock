@@ -49,33 +49,32 @@ export interface FlipDurationLayout {
   cardHeight: number;
   fontSize: number;
   separatorWidth: number;
-  separatorFontSize: number;
+  dotSize: number;
 }
 
+/**
+ * Sizes the cards to fit the box. Separators get enough room for the colon plus a gap on both
+ * sides, so it never slides under a card (same idea as FlipDurationDisplay.kt).
+ */
 export function calculateFlipDurationLayout(
   digitCount: number,
   separatorCount: number,
   maxWidth: number,
   maxHeight: number,
+  isPaperDesk = false,
 ): FlipDurationLayout {
-  const safeDigitCount = Math.max(1, digitCount);
-  const separatorWeight = 0.18;
-  const weightedGlyphs = safeDigitCount + separatorCount * separatorWeight;
-  const targetWidth = maxWidth * 0.96;
-  let glyphWidth = targetWidth / weightedGlyphs;
-  let cardHeight = glyphWidth * 1.78;
-  const maxCardHeight = maxHeight * 0.88;
-  if (cardHeight > maxCardHeight) {
-    cardHeight = maxCardHeight;
-    glyphWidth = cardHeight / 1.78;
-  }
+  const separatorWeight = 0.38;
+  // Paper Desk uses the same slightly squarer card as the clock page.
+  const aspectRatio = isPaperDesk ? 1.58 : 1.78;
+  const weightedGlyphs = Math.max(1, digitCount) + separatorCount * separatorWeight;
+  const glyphWidth = Math.min(maxWidth / weightedGlyphs, maxHeight / aspectRatio);
 
   return {
     glyphWidth,
-    cardHeight,
-    fontSize: glyphWidth * 1.52,
+    cardHeight: glyphWidth * aspectRatio,
+    fontSize: glyphWidth * (isPaperDesk ? 1.42 : 1.52),
     separatorWidth: glyphWidth * separatorWeight,
-    separatorFontSize: cardHeight * 0.42,
+    dotSize: glyphWidth * 0.13,
   };
 }
 

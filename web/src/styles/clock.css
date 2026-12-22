@@ -104,29 +104,6 @@ body,
     0 2px 0 rgba(255, 255, 255, 0.7) inset;
 }
 
-.soft-button,
-.nav-button {
-  transform: translateY(0);
-  will-change: transform, opacity, filter;
-}
-
-.soft-button:hover,
-.nav-button:hover {
-  transform: translateY(-1px);
-  filter: drop-shadow(0 0 10px color-mix(in srgb, currentColor 22%, transparent));
-}
-
-.soft-button:active,
-.nav-button:active {
-  transform: translateY(1px) scale(0.98);
-}
-
-.soft-button:focus-visible,
-.nav-button:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
-}
-
 @keyframes page-rise {
   from {
     opacity: 0;

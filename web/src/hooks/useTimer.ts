@@ -20,10 +20,12 @@ export function useTimer(initialDurationMs = 5 * 60 * 1000) {
 
   useEffect(() => clearTimer, [clearTimer]);
 
+  /** With a duration: start fresh. Without: resume from where the timer was paused. */
   const start = useCallback((durationMs?: number) => {
-    const dur = durationMs ?? duration;
-    startedRemainingRef.current = dur;
-    setDuration(dur);
+    const from = durationMs ?? (remaining > 0 ? remaining : duration);
+    startedRemainingRef.current = from;
+    setRemaining(from);
+    if (durationMs !== undefined) setDuration(durationMs);
     startTimeRef.current = performance.now();
     setIsRunning(true);
     setIsComplete(false);
@@ -38,7 +40,7 @@ export function useTimer(initialDurationMs = 5 * 60 * 1000) {
         clearTimer();
       }
     }, 34);
-  }, [duration, clearTimer]);
+  }, [remaining, duration, clearTimer]);
 
   const pause = useCallback(() => {
     clearTimer();

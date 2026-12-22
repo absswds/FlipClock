@@ -33,6 +33,19 @@ export function usePomodoro() {
 
   useEffect(() => clearTimer, [clearTimer]);
 
+  /** Move to the next phase. Kept outside state updaters so it runs exactly once. */
+  const advance = useCallback((showAlert: boolean) => {
+    clearTimer();
+    const next = nextPomodoroMode(mode, completed);
+    setMode(next.mode);
+    setCompleted(next.completedSessions);
+    setRemaining(modeDuration(next.mode, settingsRef.current));
+    setIsRunning(false);
+    setAlert(showAlert);
+  }, [mode, completed, clearTimer]);
+
+  const skip = useCallback(() => advance(false), [advance]);
+
   const start = useCallback(() => {
     setAlert(false);
     startTimeRef.current = performance.now();
@@ -42,24 +55,10 @@ export function usePomodoro() {
     intervalRef.current = setInterval(() => {
       const elapsed = performance.now() - startTimeRef.current;
       const rem = Math.max(0, startedRemainingRef.current - elapsed);
-      setRemaining(rem);
-      if (rem <= 0) {
-        // Auto-advance
-        setMode((prevMode) => {
-          setCompleted((c) => {
-            const next = nextPomodoroMode(prevMode, c);
-            setMode(next.mode);
-            setRemaining(modeDuration(next.mode, settingsRef.current));
-            return next.completedSessions;
-          });
-          return prevMode;
-        });
-        setIsRunning(false);
-        setAlert(true);
-        clearTimer();
-      }
+      if (rem <= 0) advance(true);
+      else setRemaining(rem);
     }, 34);
-  }, [remaining, mode, clearTimer]);
+  }, [remaining, mode, advance, clearTimer]);
 
   const pause = useCallback(() => {
     clearTimer();
@@ -80,6 +79,7 @@ export function usePomodoro() {
   const dismissAlert = useCallback(() => setAlert(false), []);
   const updateSettings = useCallback((s: PomodoroSettings) => {
     setSettings(s);
+    settingsRef.current = s; // a reset() in the same event must see the new durations
     if (!isRunning) {
       setRemaining(modeDuration(mode, s));
     }
@@ -98,6 +98,6 @@ export function usePomodoro() {
       },
       showCompletionAlert: alert,
     } as PomodoroState,
-    start, pause, reset, dismissAlert, updateSettings,
+    start, pause, reset, skip, dismissAlert, updateSettings,
   };
 }

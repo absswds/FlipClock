@@ -48,7 +48,8 @@ export type TextKey = 'clock' | 'timer' | 'stopwatch' | 'countdown' | 'focus' | 
   | 'day' | 'customDate' | 'datePlaceholder'
   | 'scrollUp' | 'scrollDown' | 'tapHint'
   | 'newyear' | 'valentine' | 'christmas' | 'nye'
-  | 'deleteConfirm' | 'cancel' | 'deleteWord';
+  | 'deleteConfirm' | 'cancel' | 'deleteWord'
+  | 'resume' | 'skip' | 'days' | 'noTarget' | 'restorePresets' | 'titleLabel' | 'dateLabel' | 'add';
 
 const ui: Record<Lang, Record<TextKey, string>> = {
   zh: {
@@ -66,6 +67,7 @@ const ui: Record<Lang, Record<TextKey, string>> = {
     scrollUp: '滚轮上滚 +1', scrollDown: '滚轮下滚 −1', tapHint: '轻触切换',
     deleteConfirm: '确认删除', cancel: '取消', deleteWord: '删除',
     newyear: '元旦', valentine: '情人节', christmas: '圣诞节', nye: '除夕',
+    resume: '继续', skip: '跳过', days: '天', noTarget: '未选择目标', restorePresets: '恢复预设', titleLabel: '标题', dateLabel: '日期', add: '添加',
   },
   en: {
     clock: 'Clock', timer: 'Timer', stopwatch: 'Stopwatch', countdown: 'Countdown', focus: 'Focus', settings: 'Settings',
@@ -82,6 +84,7 @@ const ui: Record<Lang, Record<TextKey, string>> = {
     scrollUp: 'Scroll up ＋1', scrollDown: 'Scroll down −1', tapHint: 'Tap to toggle',
     deleteConfirm: 'Confirm Delete', cancel: 'Cancel', deleteWord: 'Delete',
     newyear: "New Year's Day", valentine: "Valentine's Day", christmas: 'Christmas', nye: "New Year's Eve",
+    resume: 'Resume', skip: 'Skip', days: 'days', noTarget: 'No target', restorePresets: 'Restore presets', titleLabel: 'Title', dateLabel: 'Date', add: 'Add',
   },
   ja: {
     clock: '時計', timer: 'タイマー', stopwatch: 'ストップウォッチ', countdown: 'カウントダウン', focus: '集中', settings: '設定',
@@ -98,6 +101,7 @@ const ui: Record<Lang, Record<TextKey, string>> = {
     scrollUp: '上スクロール ＋1', scrollDown: '下スクロール −1', tapHint: 'タップ切替',
     deleteConfirm: '削除の確認', cancel: 'キャンセル', deleteWord: '削除',
     newyear: '元旦', valentine: 'バレンタイン', christmas: 'クリスマス', nye: '大晦日',
+    resume: '続ける', skip: 'スキップ', days: '日', noTarget: '対象なし', restorePresets: 'プリセットを復元', titleLabel: 'タイトル', dateLabel: '日付', add: '追加',
   },
   ko: {
     clock: '시계', timer: '타이머', stopwatch: '스톱워치', countdown: '카운트다운', focus: '집중', settings: '설정',
@@ -114,6 +118,7 @@ const ui: Record<Lang, Record<TextKey, string>> = {
     scrollUp: '위로 스크롤 ＋1', scrollDown: '아래로 스크롤 −1', tapHint: '탭 전환',
     deleteConfirm: '삭제 확인', cancel: '취소', deleteWord: '삭제',
     newyear: '새해 첫날', valentine: '밸런타인데이', christmas: '크리스마스', nye: '새해 전날',
+    resume: '계속', skip: '건너뛰기', days: '일', noTarget: '선택된 목표 없음', restorePresets: '프리셋 복원', titleLabel: '제목', dateLabel: '날짜', add: '추가',
   },
   fr: {
     clock: 'Horloge', timer: 'Minuteur', stopwatch: 'Chrono', countdown: 'Compte à rebours', focus: 'Focus', settings: 'Réglages',
@@ -130,6 +135,7 @@ const ui: Record<Lang, Record<TextKey, string>> = {
     scrollUp: 'Défiler haut ＋1', scrollDown: 'Défiler bas −1', tapHint: 'Tapoter',
     deleteConfirm: 'Confirmer la suppression', cancel: 'Annuler', deleteWord: 'Supprimer',
     newyear: 'Nouvel An', valentine: 'Saint-Valentin', christmas: 'Noël', nye: 'Saint-Sylvestre',
+    resume: 'Reprendre', skip: 'Passer', days: 'jours', noTarget: 'Aucune cible', restorePresets: 'Rétablir les préréglages', titleLabel: 'Titre', dateLabel: 'Date', add: 'Ajouter',
   },
   de: {
     clock: 'Uhr', timer: 'Timer', stopwatch: 'Stoppuhr', countdown: 'Countdown', focus: 'Fokus', settings: 'Einstellungen',
@@ -146,6 +152,7 @@ const ui: Record<Lang, Record<TextKey, string>> = {
     scrollUp: 'Hochscrollen ＋1', scrollDown: 'Runterscrollen −1', tapHint: 'Tippen',
     deleteConfirm: 'Löschen bestätigen', cancel: 'Abbrechen', deleteWord: 'Löschen',
     newyear: 'Neujahr', valentine: 'Valentinstag', christmas: 'Weihnachten', nye: 'Silvester',
+    resume: 'Fortsetzen', skip: 'Überspringen', days: 'Tage', noTarget: 'Kein Ziel', restorePresets: 'Vorgaben wiederherstellen', titleLabel: 'Titel', dateLabel: 'Datum', add: 'Hinzufügen',
   },
   es: {
     clock: 'Reloj', timer: 'Temporizador', stopwatch: 'Cronómetro', countdown: 'Cuenta atrás', focus: 'Enfoque', settings: 'Ajustes',
@@ -162,6 +169,7 @@ const ui: Record<Lang, Record<TextKey, string>> = {
     scrollUp: 'Desplazar arriba ＋1', scrollDown: 'Desplazar abajo −1', tapHint: 'Tocar',
     deleteConfirm: 'Confirmar eliminación', cancel: 'Cancelar', deleteWord: 'Eliminar',
     newyear: 'Año Nuevo', valentine: 'San Valentín', christmas: 'Navidad', nye: 'Nochevieja',
+    resume: 'Reanudar', skip: 'Saltar', days: 'días', noTarget: 'Sin objetivo', restorePresets: 'Restaurar predefinidos', titleLabel: 'Título', dateLabel: 'Fecha', add: 'Añadir',
   },
   pt: {
     clock: 'Relógio', timer: 'Timer', stopwatch: 'Cronômetro', countdown: 'Contagem', focus: 'Foco', settings: 'Configurações',
@@ -178,6 +186,7 @@ const ui: Record<Lang, Record<TextKey, string>> = {
     scrollUp: 'Rolar p/cima ＋1', scrollDown: 'Rolar p/baixo −1', tapHint: 'Tocar',
     deleteConfirm: 'Confirmar exclusão', cancel: 'Cancelar', deleteWord: 'Excluir',
     newyear: 'Ano Novo', valentine: 'Dia dos Namorados', christmas: 'Natal', nye: 'Véspera de Ano Novo',
+    resume: 'Retomar', skip: 'Pular', days: 'dias', noTarget: 'Sem alvo', restorePresets: 'Restaurar predefinições', titleLabel: 'Título', dateLabel: 'Data', add: 'Adicionar',
   },
   ru: {
     clock: 'Часы', timer: 'Таймер', stopwatch: 'Секундомер', countdown: 'Обратный отсчёт', focus: 'Фокус', settings: 'Настройки',
@@ -194,6 +203,7 @@ const ui: Record<Lang, Record<TextKey, string>> = {
     scrollUp: 'Прокрутка вверх ＋1', scrollDown: 'Прокрутка вниз −1', tapHint: 'Нажать',
     deleteConfirm: 'Подтвердить удаление', cancel: 'Отмена', deleteWord: 'Удалить',
     newyear: 'Новый год', valentine: 'День Валентина', christmas: 'Рождество', nye: 'Канун Нового года',
+    resume: 'Продолжить', skip: 'Пропустить', days: 'дней', noTarget: 'Нет цели', restorePresets: 'Вернуть стандартные', titleLabel: 'Название', dateLabel: 'Дата', add: 'Добавить',
   },
   ar: {
     clock: 'ساعة', timer: 'مؤقت', stopwatch: 'ساعة توقيت', countdown: 'عد تنازلي', focus: 'تركيز', settings: 'إعدادات',
@@ -210,9 +220,15 @@ const ui: Record<Lang, Record<TextKey, string>> = {
     scrollUp: 'تمرير لأعلى ＋1', scrollDown: 'تمرير لأسفل −1', tapHint: 'انقر',
     deleteConfirm: 'تأكيد الحذف', cancel: 'إلغاء', deleteWord: 'حذف',
     newyear: 'رأس السنة', valentine: 'عيد الحب', christmas: 'عيد الميلاد', nye: 'ليلة رأس السنة',
+    resume: 'متابعة', skip: 'تخطي', days: 'يوم', noTarget: 'لا يوجد هدف', restorePresets: 'استعادة الإعدادات المسبقة', titleLabel: 'العنوان', dateLabel: 'التاريخ', add: 'إضافة',
   },
 };
 
 export function t(lang: Lang, key: TextKey): string {
   return ui[lang]?.[key] ?? ui.zh[key] ?? key;
+}
+
+/** "5 min" / "5分钟" in the UI language. */
+export function formatMinutes(lang: Lang, minutes: number): string {
+  return new Intl.NumberFormat(lang, { style: 'unit', unit: 'minute', unitDisplay: 'short' }).format(minutes);
 }

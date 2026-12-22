@@ -79,11 +79,14 @@ export function useCountdown() {
     [presets, storedState.customTargets],
   );
 
-  const target = useMemo<CountdownTarget>(() => {
-    return targets.find((item) => item.id === storedState.selectedId) ?? presets[0];
-  }, [presets, storedState.selectedId, targets]);
+  // null when every preset is hidden and there are no custom targets.
+  const target = useMemo<CountdownTarget | null>(() => {
+    return targets.find((item) => item.id === storedState.selectedId) ?? targets[0] ?? null;
+  }, [storedState.selectedId, targets]);
 
-  const remaining: CountdownRemaining = computeCountdownRemaining(target.date, now);
+  const remaining: CountdownRemaining | null = target
+    ? computeCountdownRemaining(target.date, now)
+    : null;
 
   const setTarget = (t: CountdownTarget) => {
     setStoredState((prev) => {
@@ -113,5 +116,13 @@ export function useCountdown() {
     });
   };
 
-  return { target, remaining, setTarget, deleteTarget, presets };
+  const restorePresets = () => {
+    setStoredState((prev) => {
+      const next = { ...prev, hiddenPresets: [] };
+      writeStoredState(next);
+      return next;
+    });
+  };
+
+  return { target, remaining, targets, setTarget, deleteTarget, restorePresets };
 }
