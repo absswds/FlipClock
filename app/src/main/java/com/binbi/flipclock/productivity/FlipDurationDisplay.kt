@@ -1,39 +1,29 @@
 package com.binbi.flipclock.productivity
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.binbi.flipclock.clock.flip.UnitFlipCard
 import com.binbi.flipclock.ui.theme.ClockTheme
-import com.binbi.flipclock.ui.theme.ClockThemePresets
 
 sealed interface FlipTextPart {
     data class Digits(val digits: List<Int>) : FlipTextPart
     data class Separator(val text: String) : FlipTextPart
-}
-
-const val DefaultFlipDurationHeightDp = 240f
-const val LargeFlipDurationHeightDp = 240f
-const val CompactFlipDurationHeightDp = 180f
-
-object StageFlipHeights {
-    const val primary = 364f
-    const val primaryCompact = 307f
-    const val secondary = 340f
-    const val secondaryCompact = 280f
 }
 
 data class FlipDurationLayout(
@@ -41,7 +31,7 @@ data class FlipDurationLayout(
     val cardHeight: Float,
     val fontSize: Float,
     val separatorWidth: Float,
-    val separatorFontSize: Float,
+    val dotSize: Float,
 )
 
 fun splitFlipText(text: String): List<FlipTextPart> {
@@ -65,52 +55,53 @@ fun splitFlipText(text: String): List<FlipTextPart> {
     return parts
 }
 
+private const val CARD_ASPECT = 1.78f
+private const val SEPARATOR_WEIGHT = 0.38f
+
+/** Width / height of a whole row of cards, so its box can be sized to fit without gaps. */
+fun flipAspectRatio(text: String): Float {
+    val glyphs = splitFlipText(text).sumOf { part ->
+        when (part) {
+            is FlipTextPart.Digits -> part.digits.size.toDouble()
+            is FlipTextPart.Separator -> SEPARATOR_WEIGHT.toDouble()
+        }
+    }
+    return glyphs.toFloat() / CARD_ASPECT
+}
+
+/**
+ * Sizes the cards to fit the box. A separator is wide enough for the colon plus a gap on both
+ * sides, so it never slides under a card.
+ */
 fun calculateFlipDurationLayout(
     digitCount: Int,
     separatorCount: Int,
     maxWidth: Float,
     maxHeight: Float,
-    scaleFactor: Float = 1f,
 ): FlipDurationLayout {
-    val safeDigitCount = digitCount.coerceAtLeast(1)
-    val separatorWeight = 0.12f
-    val groupGapRatio = 0.06f
-    // Each separator has a gap before and after, so 2 × groupGapRatio
-    val weightedGlyphs = safeDigitCount + separatorCount * (separatorWeight + 2 * groupGapRatio)
-    val targetWidth = maxWidth * 0.98f
-    val aspectRatio = 1.78f * scaleFactor
-    var glyphWidth = targetWidth / weightedGlyphs
-    var cardHeight = glyphWidth * aspectRatio
-    val maxCardHeight = maxHeight * 0.92f
-    if (cardHeight > maxCardHeight) {
-        cardHeight = maxCardHeight
-        glyphWidth = cardHeight / aspectRatio
-    }
+    val weightedGlyphs = digitCount.coerceAtLeast(1) + separatorCount * SEPARATOR_WEIGHT
+    val glyphWidth = minOf(maxWidth / weightedGlyphs, maxHeight / CARD_ASPECT)
 
     return FlipDurationLayout(
         glyphWidth = glyphWidth,
-        cardHeight = cardHeight,
-        fontSize = glyphWidth * 1.52f * scaleFactor,
-        separatorWidth = glyphWidth * separatorWeight,
-        separatorFontSize = cardHeight * 0.42f,
+        cardHeight = glyphWidth * CARD_ASPECT,
+        fontSize = glyphWidth * 1.52f,
+        separatorWidth = glyphWidth * SEPARATOR_WEIGHT,
+        dotSize = glyphWidth * 0.13f,
     )
 }
 
+/** [cardModifier] gets the index of each group of digits, e.g. to make it adjustable. */
 @Composable
 fun FlipDurationDisplay(
     text: String,
-    theme: ClockTheme = ClockThemePresets.ClassicBlack,
+    theme: ClockTheme,
+    height: Dp,
     modifier: Modifier = Modifier,
-    height: Dp = DefaultFlipDurationHeightDp.dp,
-    scaleFactor: Float = 1f,
+    cardModifier: (Int) -> Modifier = { Modifier },
 ) {
     val parts = remember(text) { splitFlipText(text) }
-    val digitCount = parts.sumOf { part ->
-        when (part) {
-            is FlipTextPart.Digits -> part.digits.size
-            is FlipTextPart.Separator -> 0
-        }
-    }.coerceAtLeast(1)
+    val digitCount = parts.sumOf { if (it is FlipTextPart.Digits) it.digits.size else 0 }
     val separatorCount = parts.count { it is FlipTextPart.Separator }
 
     BoxWithConstraints(
@@ -124,40 +115,29 @@ fun FlipDurationDisplay(
             separatorCount = separatorCount,
             maxWidth = maxWidth.value,
             maxHeight = maxHeight.value,
-            scaleFactor = scaleFactor,
         )
-        val glyphWidth = layout.glyphWidth.dp
-        val cardHeight = layout.cardHeight.dp
-        val separatorWidth = layout.separatorWidth.dp
         val fontSize = with(LocalDensity.current) { layout.fontSize.dp.toSp() }
-        val separatorFontSize = with(LocalDensity.current) { layout.separatorFontSize.dp.toSp() }
-        val groupGap = glyphWidth * 0.06f
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             parts.forEachIndexed { index, part ->
-                // Add spacing before separators (gaps between flip cards and colons)
-                if (index > 0 && part is FlipTextPart.Separator) {
-                    Spacer(Modifier.width(groupGap))
-                }
                 when (part) {
                     is FlipTextPart.Digits -> UnitFlipCard(
                         digits = part.digits,
                         theme = theme,
-                        glyphWidth = glyphWidth,
-                        cardHeight = cardHeight,
+                        glyphWidth = layout.glyphWidth.dp,
+                        cardHeight = layout.cardHeight.dp,
                         fontSize = fontSize,
+                        modifier = cardModifier(index / 2),
                     )
 
-                    is FlipTextPart.Separator -> {
-                        Text(
-                            text = part.text,
-                            color = theme.digit,
-                            fontSize = separatorFontSize,
-                            fontWeight = FontWeight.Black,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.width(separatorWidth),
-                        )
-                        Spacer(Modifier.width(groupGap))
+                    is FlipTextPart.Separator -> Column(
+                        modifier = Modifier.width(layout.separatorWidth.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy((layout.cardHeight * 0.13f).dp),
+                    ) {
+                        repeat(2) {
+                            Box(Modifier.size(layout.dotSize.dp).background(theme.digit, CircleShape))
+                        }
                     }
                 }
             }

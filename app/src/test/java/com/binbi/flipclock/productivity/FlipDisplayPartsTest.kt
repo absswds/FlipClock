@@ -1,7 +1,6 @@
 package com.binbi.flipclock.productivity
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FlipDisplayPartsTest {
@@ -43,17 +42,17 @@ class FlipDisplayPartsTest {
     }
 
     @Test
-    fun defaultProductivityFlipAreaIsSizedForLargeCards() {
-        assertEquals(240f, DefaultFlipDurationHeightDp, 0.001f)
-        assertEquals(240f, LargeFlipDurationHeightDp, 0.001f)
-        assertEquals(180f, CompactFlipDurationHeightDp, 0.001f)
-    }
+    fun stageShapedLikeItsCardsLeavesNoGaps() {
+        val width = 400f
+        val layout = calculateFlipDurationLayout(
+            digitCount = 6,
+            separatorCount = 2,
+            maxWidth = width,
+            maxHeight = width / flipAspectRatio("01:05:30"),
+        )
 
-    @Test
-    fun stageDisplayHeightsPreferPrimaryClockSizedPresentation() {
-        assertTrue(StageFlipHeights.primary > StageFlipHeights.secondary)
-        assertTrue(StageFlipHeights.primaryCompact > StageFlipHeights.secondaryCompact)
-        assertTrue(StageFlipHeights.primary >= 260f)
+        assertEquals(width / flipAspectRatio("01:05:30"), layout.cardHeight, 0.01f)
+        assertEquals(width, 6 * layout.glyphWidth + 2 * layout.separatorWidth, 0.01f)
     }
 
     @Test

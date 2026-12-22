@@ -65,7 +65,7 @@ build.bat
 - Full-screen flip clock with realistic mechanical animation (3D rotation, shadows, overshoot)
 - 12/24-hour display, optional seconds, AM/PM indicator
 - Timer, stopwatch, countdown, and Pomodoro focus modes
-- Editable timer — tap or swipe to adjust hours, minutes, seconds before starting
+- Editable timer — drag the ruler, or tap or swipe the cards to adjust hours, minutes, seconds
 - Countdown with preset targets (New Year, Christmas, etc.) and custom entries
 - Delete any countdown target (presets or custom) with confirmation
 - Three theme presets: Paper Desk, Classic Black, Pure Black

@@ -84,6 +84,10 @@ class ProductivityRepository(context: Context) {
         }
     }
 
+    suspend fun restorePresets() {
+        appContext.productivityDataStore.edit { it.remove(Keys.hiddenPresetKeys) }
+    }
+
     suspend fun setPomodoroSettings(settings: PomodoroSettings) {
         appContext.productivityDataStore.edit {
             it[Keys.pomodoroFocusMinutes] = settings.focusMinutes.coerceAtLeast(1)

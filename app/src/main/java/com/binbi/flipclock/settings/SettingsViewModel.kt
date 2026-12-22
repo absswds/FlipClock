@@ -28,7 +28,9 @@ class SettingsViewModel(
     val themes: List<ClockTheme> = ClockThemePresets.all
     val languages: List<AppLanguage> = AppLanguage.selectable
     val detectedTimezone: String = TimeZone.getDefault().id
-    val commonTimezones: List<String> = listOf(
+
+    /** The likely ones first, then every region/city the device knows. */
+    val timezones: List<String> = listOf(
         "auto",
         detectedTimezone,
         "Asia/Hong_Kong",
@@ -38,7 +40,7 @@ class SettingsViewModel(
         "Europe/London",
         "Europe/Paris",
         "UTC",
-    ).distinct()
+    ).plus(TimeZone.getAvailableIDs().filter { ZONE_NAME.matches(it) }.sorted()).distinct()
 
     fun setTimeFormat(format: TimeFormat) = viewModelScope.launch { repository.setTimeFormat(format) }
     fun setShowSeconds(show: Boolean) = viewModelScope.launch { repository.setShowSeconds(show) }
@@ -50,3 +52,6 @@ class SettingsViewModel(
     fun setDateFontSize(size: Int) = viewModelScope.launch { repository.setDateFontSize(size) }
     fun setSignatureFontSize(size: Int) = viewModelScope.launch { repository.setSignatureFontSize(size) }
 }
+
+/** Skips the aliases, such as "Etc/GMT+8", "US/Pacific" and "PST". */
+private val ZONE_NAME = Regex("(Africa|America|Antarctica|Asia|Atlantic|Australia|Europe|Indian|Pacific)/.+")
