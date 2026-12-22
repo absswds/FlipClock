@@ -1,9 +1,8 @@
+import type { ThemeId } from './i18n';
+
 /** Cards are flat; the seam across them is a gap that shows the background. */
 export interface ClockTheme {
-  id: string;
-  displayName: string;
-  displayNameEn: string;
-  displayNameJa: string;
+  id: ThemeId;
   background: string;
   card: string;
   digit: string;
@@ -16,9 +15,6 @@ export interface ClockTheme {
 
 export const PaperDesk: ClockTheme = {
   id: 'paper_desk',
-  displayName: 'Paper Desk',
-  displayNameEn: 'Paper Desk',
-  displayNameJa: 'Paper Desk',
   background: '#F4ECDF',
   card: '#FFFDF8',
   digit: '#26231F',
@@ -30,9 +26,6 @@ export const PaperDesk: ClockTheme = {
 
 export const ClassicBlack: ClockTheme = {
   id: 'classic_black',
-  displayName: '经典黑',
-  displayNameEn: 'Classic Black',
-  displayNameJa: 'クラシックブラック',
   background: '#000000',
   card: '#1B1B1B',
   digit: '#FFFFFF',
@@ -44,9 +37,6 @@ export const ClassicBlack: ClockTheme = {
 
 export const PureBlack: ClockTheme = {
   id: 'pure_black',
-  displayName: '纯黑夜间',
-  displayNameEn: 'Pure Black',
-  displayNameJa: 'ピュアブラック',
   background: '#000000',
   card: '#101012',
   digit: '#DADAE0',

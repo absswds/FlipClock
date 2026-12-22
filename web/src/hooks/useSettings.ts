@@ -43,18 +43,6 @@ function saveSettings(settings: UserSettings): void {
 }
 
 /**
- * Returns the resolved language code for Intl APIs.
- * 'auto' resolves from navigator.language; otherwise returns the stored value.
- */
-export function resolveLanguage(settings: UserSettings): string {
-  if (settings.language !== 'auto') return settings.language;
-  const nav = navigator.language;
-  if (nav.startsWith('zh')) return 'zh';
-  if (nav.startsWith('ja')) return 'ja';
-  return 'zh'; // default fallback
-}
-
-/**
  * Returns the resolved timezone IANA string.
  * 'auto' resolves from Intl; otherwise returns the stored value.
  */

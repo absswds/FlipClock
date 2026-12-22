@@ -370,7 +370,7 @@ fun countdownTitle(target: CountdownTarget, language: AppLanguage): String =
                     else -> "Christmas"
                 }
                 "new_year_eve" -> when (language) {
-                    AppLanguage.ZH -> "除夕"
+                    AppLanguage.ZH -> "跨年夜"
                     AppLanguage.JA -> "大晦日"
                     AppLanguage.KO -> "제야"
                     AppLanguage.FR -> "Saint-Sylvestre"

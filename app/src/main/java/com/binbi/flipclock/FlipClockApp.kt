@@ -46,6 +46,7 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -56,6 +57,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -69,9 +71,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsCompat
@@ -85,6 +88,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.binbi.flipclock.clock.ClockScreen
 import com.binbi.flipclock.clock.ClockViewModel
 import com.binbi.flipclock.core.settings.AppLanguage
+import com.binbi.flipclock.core.settings.isRightToLeft
 import com.binbi.flipclock.core.settings.labelFor
 import com.binbi.flipclock.core.settings.resolveAppLanguage
 import com.binbi.flipclock.core.time.ClockTimeProvider
@@ -100,6 +104,7 @@ import com.binbi.flipclock.productivity.TimerViewModel
 import com.binbi.flipclock.settings.SettingsScreen
 import com.binbi.flipclock.settings.SettingsViewModel
 import com.binbi.flipclock.timers.TimerKind
+import com.binbi.flipclock.ui.OneLineText
 import com.binbi.flipclock.ui.theme.ClockMaterialTheme
 import com.binbi.flipclock.ui.theme.rememberClockLook
 import kotlinx.coroutines.CancellationException
@@ -206,78 +211,83 @@ fun FlipClockApp(requested: AppDestination? = null, onRequestHandled: () -> Unit
         }
     }
 
+    val direction = if (language.isRightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr
+    // The rail comes in from the side it is on.
+    val railSide = if (language.isRightToLeft) 1 else -1
     ClockMaterialTheme(look) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            val usesRail = maxWidth >= 600.dp
-            AnimatedContent(
-                targetState = destination,
-                modifier = Modifier.graphicsLayer {
-                    val scale = 1f - 0.1f * backProgress.value
-                    scaleX = scale
-                    scaleY = scale
-                    shape = RoundedCornerShape(32.dp * backProgress.value)
-                    clip = backProgress.value > 0f
-                },
-                transitionSpec = { pageTransition(initialState, targetState) },
-                label = "page",
-            ) { page ->
-                when (page) {
-                    AppDestination.Clock -> ClockScreen(
-                        state = clock.copy(theme = look.clock),
-                        onSettingsClick = { open(AppDestination.Settings) },
-                        onTap = { showControls = !showControls },
-                    )
+        CompositionLocalProvider(LocalLayoutDirection provides direction) {
+            BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                val usesRail = maxWidth >= 600.dp
+                AnimatedContent(
+                    targetState = destination,
+                    modifier = Modifier.graphicsLayer {
+                        val scale = 1f - 0.1f * backProgress.value
+                        scaleX = scale
+                        scaleY = scale
+                        shape = RoundedCornerShape(32.dp * backProgress.value)
+                        clip = backProgress.value > 0f
+                    },
+                    transitionSpec = { pageTransition(initialState, targetState) },
+                    label = "page",
+                ) { page ->
+                    when (page) {
+                        AppDestination.Clock -> ClockScreen(
+                            state = clock.copy(theme = look.clock),
+                            onSettingsClick = { open(AppDestination.Settings) },
+                            onTap = { showControls = !showControls },
+                        )
 
-                    AppDestination.Settings -> SettingsScreen(
-                        viewModel = settingsViewModel,
-                        onBack = { open(settingsOpenedFrom) },
-                    )
+                        AppDestination.Settings -> SettingsScreen(
+                            viewModel = settingsViewModel,
+                            onBack = { open(settingsOpenedFrom) },
+                        )
 
-                    else -> ToolPage(page, usesRail, language, onSettingsClick = { open(AppDestination.Settings) }) {
-                        when (page) {
-                            AppDestination.Timer -> TimerScreen(timerViewModel, look.clock, language, askForNotifications)
-                            AppDestination.Stopwatch -> StopwatchScreen(stopwatchViewModel, look.clock, language)
-                            AppDestination.Countdown -> CountdownScreen(countdownViewModel, look.clock, language)
-                            else -> PomodoroScreen(pomodoroViewModel, look.clock, language, askForNotifications)
+                        else -> ToolPage(page, usesRail, language, onSettingsClick = { open(AppDestination.Settings) }) {
+                            when (page) {
+                                AppDestination.Timer -> TimerScreen(timerViewModel, look.clock, language, askForNotifications)
+                                AppDestination.Stopwatch -> StopwatchScreen(stopwatchViewModel, look.clock, language)
+                                AppDestination.Countdown -> CountdownScreen(countdownViewModel, look.clock, language)
+                                else -> PomodoroScreen(pomodoroViewModel, look.clock, language, askForNotifications)
+                            }
                         }
                     }
                 }
-            }
 
-            val showBars = destination != AppDestination.Settings && (!isClock || showControls)
-            AnimatedVisibility(
-                visible = showBars && isClock,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .windowInsetsPadding(WindowInsets.displayCutout),
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-                SettingsButton(language) { open(AppDestination.Settings) }
-            }
-            if (usesRail) {
+                val showBars = destination != AppDestination.Settings && (!isClock || showControls)
                 AnimatedVisibility(
-                    visible = showBars,
-                    modifier = Modifier.align(Alignment.CenterStart),
-                    enter = slideInHorizontally(tween(300, easing = LinearOutSlowInEasing)) { -it },
-                    exit = slideOutHorizontally(tween(200, easing = FastOutLinearInEasing)) { -it },
-                ) { AppRail(destination, language, ::open) }
-            } else {
-                AnimatedVisibility(
-                    visible = showBars,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                    enter = slideInVertically(tween(300, easing = LinearOutSlowInEasing)) { it },
-                    exit = slideOutVertically(tween(200, easing = FastOutLinearInEasing)) { it },
-                ) { AppBar(destination, language, ::open) }
-            }
+                    visible = showBars && isClock,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .windowInsetsPadding(WindowInsets.displayCutout),
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
+                    SettingsButton(language) { open(AppDestination.Settings) }
+                }
+                if (usesRail) {
+                    AnimatedVisibility(
+                        visible = showBars,
+                        modifier = Modifier.align(Alignment.CenterStart),
+                        enter = slideInHorizontally(tween(300, easing = LinearOutSlowInEasing)) { railSide * it },
+                        exit = slideOutHorizontally(tween(200, easing = FastOutLinearInEasing)) { railSide * it },
+                    ) { AppRail(destination, language, ::open) }
+                } else {
+                    AnimatedVisibility(
+                        visible = showBars,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        enter = slideInVertically(tween(300, easing = LinearOutSlowInEasing)) { it },
+                        exit = slideOutVertically(tween(200, easing = FastOutLinearInEasing)) { it },
+                    ) { AppBar(destination, language, ::open) }
+                }
 
-            SnackbarHost(
-                hostState = snackbar,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = if (showBars && !usesRail) BarSize else 0.dp),
-            )
+                SnackbarHost(
+                    hostState = snackbar,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(bottom = if (showBars && !usesRail) BarSize else 0.dp),
+                )
+            }
         }
     }
 }
@@ -348,7 +358,7 @@ private fun AppBar(selected: AppDestination, language: AppLanguage, onSelect: (A
                 selected = page == selected,
                 onClick = { onSelect(page) },
                 icon = { PageIcon(page, page == selected) },
-                label = { Text(labelFor(language, page.key), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { OneLineText(labelFor(language, page.key), LocalTextStyle.current) },
             )
         }
     }
@@ -367,7 +377,7 @@ private fun AppRail(selected: AppDestination, language: AppLanguage, onSelect: (
                 selected = page == selected,
                 onClick = { onSelect(page) },
                 icon = { PageIcon(page, page == selected) },
-                label = { Text(labelFor(language, page.key), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { OneLineText(labelFor(language, page.key), LocalTextStyle.current) },
             )
         }
         Spacer(Modifier.weight(1f))

@@ -65,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -72,6 +73,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.binbi.flipclock.R
 import com.binbi.flipclock.core.settings.AppLanguage
 import com.binbi.flipclock.core.settings.labelFor
 import com.binbi.flipclock.settings.open
@@ -379,7 +381,7 @@ private fun DoNotDisturbChip(viewModel: PomodoroViewModel, language: AppLanguage
             onDismissRequest = { isAsking = false },
             icon = { Icon(Icons.Outlined.DoNotDisturbOn, contentDescription = null) },
             title = { Text(labelFor(language, "dnd_title")) },
-            text = { Text(labelFor(language, "dnd_access")) },
+            text = { Text(labelFor(language, "dnd_access").format(stringResource(R.string.app_name))) },
             confirmButton = {
                 TextButton(onClick = {
                     isAsking = false

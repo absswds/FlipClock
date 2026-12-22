@@ -10,6 +10,7 @@ import android.service.notification.Condition
 import android.service.notification.ZenPolicy
 import androidx.annotation.RequiresApi
 import com.binbi.flipclock.MainActivity
+import com.binbi.flipclock.R
 import com.binbi.flipclock.core.settings.labelFor
 import com.binbi.flipclock.core.settings.resolveAppLanguage
 import com.binbi.flipclock.productivity.PomodoroMode
@@ -80,7 +81,7 @@ class DoNotDisturb(private val context: Context) {
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun addRule(): String = manager.addAutomaticZenRule(
         AutomaticZenRule(
-            "FlipClock ${labelFor(resolveAppLanguage("auto"), "focus")}",
+            "${context.getString(R.string.app_name)} ${labelFor(resolveAppLanguage("auto"), "focus")}",
             null,
             ComponentName(context, MainActivity::class.java),
             conditionId,

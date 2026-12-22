@@ -38,12 +38,6 @@ export default function SettingsScreen({
   // Keep a saved zone selectable even if this browser doesn't list it.
   const timezones = settings.timezone === 'auto' || zones.includes(settings.timezone) ? zones : [settings.timezone, ...zones];
 
-  const themeDisplayName = (theme: ClockTheme): string => {
-    if (lang === 'zh') return theme.displayName;
-    if (lang === 'ja') return theme.displayNameJa;
-    return theme.displayNameEn;
-  };
-
   return (
     <div className="page-panel tool-page">
       <div className="tool-column settings-column">
@@ -72,7 +66,7 @@ export default function SettingsScreen({
               key={theme.id}
               theme={theme}
               selected={settings.themeId === theme.id}
-              label={themeDisplayName(theme)}
+              label={t(lang, theme.id)}
               onClick={() => onSetThemeId(theme.id)}
             />
           ))}
@@ -110,18 +104,17 @@ export default function SettingsScreen({
           <label className="settings-row">
             {t(lang, 'language')}
             <select value={settings.language} onChange={(e) => onSetLanguage(e.target.value)}>
-              <option value="auto">Auto</option>
+              <option value="auto">{t(lang, 'auto')}</option>
               {supportedLangs.map((l) => <option key={l.id} value={l.id}>{l.native}</option>)}
             </select>
           </label>
           <label className="settings-row">
             {t(lang, 'timezone')}
             <select
-              aria-label="Timezone"
               value={settings.timezone}
               onChange={(e) => onSetTimezone(e.target.value)}
             >
-              <option value="auto">Auto ({resolveTimezone({ ...settings, timezone: 'auto' })})</option>
+              <option value="auto">{t(lang, 'auto')} ({resolveTimezone({ ...settings, timezone: 'auto' })})</option>
               {timezones.map((zone) => <option key={zone} value={zone}>{zone}</option>)}
             </select>
           </label>
@@ -170,6 +163,8 @@ function ThemeSwatch({ theme, selected, label, onClick }: {
         aria-label={label}
         aria-pressed={selected}
         onClick={onClick}
+        // A clock reads from left to right in every language.
+        dir="ltr"
         style={{ background: theme.background, color: theme.digit, borderColor: theme.outline }}
       >
         {['10', '08'].map((digits) => (

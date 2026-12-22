@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import ClockScreen from './ClockScreen';
 import type { ClockUiState } from '../logic/buildState';
+import type { ThemeId } from '../logic/i18n';
 
 class ResizeObserverStub {
   observe() {}
@@ -11,7 +12,7 @@ class ResizeObserverStub {
 
 globalThis.ResizeObserver = ResizeObserverStub as typeof ResizeObserver;
 
-function makeState(themeId: string): ClockUiState {
+function makeState(themeId: ThemeId): ClockUiState {
   return {
     hourDigits: [1, 9],
     minuteDigits: [2, 2],
@@ -25,9 +26,6 @@ function makeState(themeId: string): ClockUiState {
     signatureFontSize: 22,
     theme: {
       id: themeId,
-      displayName: 'Theme',
-      displayNameEn: 'Theme',
-      displayNameJa: 'Theme',
       background: '#ffffff',
       card: '#fffdf8',
       digit: '#26231f',

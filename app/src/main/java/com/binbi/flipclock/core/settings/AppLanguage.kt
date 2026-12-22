@@ -45,6 +45,9 @@ fun appLocale(language: AppLanguage, systemLocale: Locale = Locale.getDefault())
         else -> Locale.forLanguageTag(language.localeTag)
     }
 
+/** Settings and lists run from right to left in Arabic, also when the phone's language is another. */
+val AppLanguage.isRightToLeft: Boolean get() = this == AppLanguage.AR
+
 fun defaultSignatureFor(language: AppLanguage): String =
     when (language) {
         AppLanguage.AUTO -> "Flip Clock"
@@ -82,7 +85,7 @@ private val labels: Map<String, List<String>> = mapOf(
     "clock" to listOf("时钟", "Clock", "時計", "시계", "Horloge", "Uhr", "Reloj", "Relógio", "Часы", "ساعة"),
     "timer" to listOf("计时", "Timer", "タイマー", "타이머", "Minuteur", "Timer", "Temporizador", "Timer", "Таймер", "مؤقت"),
     "stopwatch" to listOf("秒表", "Stopwatch", "ストップウォッチ", "스톱워치", "Chrono", "Stoppuhr", "Cronómetro", "Cronômetro", "Секундомер", "ساعة توقيت"),
-    "countdown" to listOf("倒数", "Countdown", "カウントダウン", "카운트다운", "Compte à rebours", "Countdown", "Cuenta atrás", "Contagem", "Обратный отсчёт", "عد تنازلي"),
+    "countdown" to listOf("倒数", "Countdown", "カウントダウン", "카운트다운", "Décompte", "Countdown", "Cuenta atrás", "Contagem", "Отсчёт", "عد تنازلي"),
     "focus" to listOf("专注", "Focus", "集中", "집중", "Focus", "Fokus", "Enfoque", "Foco", "Фокус", "تركيز"),
     "settings" to listOf("设置", "Settings", "設定", "설정", "Réglages", "Einstellungen", "Ajustes", "Configurações", "Настройки", "إعدادات"),
     "back" to listOf("返回", "Back", "戻る", "뒤로", "Retour", "Zurück", "Volver", "Voltar", "Назад", "رجوع"),
@@ -105,18 +108,19 @@ private val labels: Map<String, List<String>> = mapOf(
     "date_hint" to listOf("日期", "Date", "日付", "날짜", "Date", "Datum", "Fecha", "Data", "Дата", "التاريخ"),
     "add" to listOf("添加", "Add", "追加", "추가", "Ajouter", "Hinzufügen", "Añadir", "Adicionar", "Добавить", "إضافة"),
     "start" to listOf("开始", "Start", "開始", "시작", "Démarrer", "Start", "Iniciar", "Iniciar", "Старт", "بدء"),
-    "pause" to listOf("暂停", "Pause", "停止", "일시정지", "Pause", "Pause", "Pausa", "Pausar", "Пауза", "إيقاف"),
-    "reset" to listOf("重置", "Reset", "リセット", "재설정", "Réinitialiser", "Zurücksetzen", "Reiniciar", "Redefinir", "Сброс", "إعادة"),
+    "pause" to listOf("暂停", "Pause", "一時停止", "일시정지", "Pause", "Pause", "Pausa", "Pausar", "Пауза", "إيقاف مؤقت"),
+    "reset" to listOf("重置", "Reset", "リセット", "재설정", "Réinitialiser", "Zurücksetzen", "Reiniciar", "Redefinir", "Сброс", "إعادة ضبط"),
     "lap" to listOf("计圈", "Lap", "ラップ", "랩", "Tour", "Runde", "Vuelta", "Volta", "Круг", "لفة"),
     "skip" to listOf("跳过", "Skip", "スキップ", "건너뛰기", "Passer", "Überspringen", "Saltar", "Pular", "Пропустить", "تخطي"),
     "resume" to listOf("继续", "Resume", "続ける", "계속", "Reprendre", "Fortsetzen", "Reanudar", "Retomar", "Продолжить", "متابعة"),
-    "restart" to listOf("重新开始", "Restart", "再開", "재시작", "Relancer", "Neustart", "Reiniciar", "Recomeçar", "Заново", "إعادة"),
+    "restart" to listOf("重新开始", "Restart", "最初から", "재시작", "Relancer", "Neustart", "Empezar de nuevo", "Recomeçar", "Заново", "إعادة التشغيل"),
     "time_up" to listOf("时间到！", "Time's up!", "時間です！", "시간 종료!", "Temps écoulé !", "Zeit abgelaufen!", "¡Tiempo!", "Tempo esgotado!", "Время вышло!", "انتهى الوقت!"),
     "focus_done" to listOf("专注完成！休息一下", "Focus done! Take a break", "集中完了！休憩しましょう", "집중 완료! 휴식하세요", "Focus terminé ! Pause", "Fokus fertig! Pause machen", "¡Enfoque completado! Descansa", "Foco concluído! Descanse", "Фокус завершён! Отдых", "اكتمل التركيز! استرح"),
     "break_done" to listOf("休息结束，继续专注！", "Break over, back to focus!", "休憩終了、集中に戻ろう！", "휴식 종료, 다시 집중!", "Pause finie, au travail !", "Pause vorbei, weiter!", "¡Descanso terminado!", "Pausa encerrada!", "Перерыв окончен!", "انتهت الاستراحة!"),
     "dnd" to listOf("勿扰", "Do Not Disturb", "サイレント モード", "방해 금지", "Ne pas déranger", "Bitte nicht stören", "No molestar", "Não perturbe", "Не беспокоить", "عدم الإزعاج"),
     "dnd_title" to listOf("专注时开启勿扰", "Do Not Disturb while you focus", "集中中はサイレント モード", "집중할 때 방해 금지", "Ne pas déranger pendant le focus", "Beim Fokus nicht stören", "No molestar durante el enfoque", "Não perturbe durante o foco", "Не беспокоить во время фокуса", "عدم الإزعاج أثناء التركيز"),
-    "dnd_access" to listOf("先要允许 FlipClock 控制勿扰：在接下来的列表里找到 FlipClock 并打开。之后开始专注就进入勿扰，暂停或休息时自动退出。", "Android has to allow this first: find FlipClock in the next list and turn it on. Do Not Disturb then starts with your focus session and ends when you pause or take a break.", "最初に許可が必要です。次の一覧で FlipClock をオンにしてください。集中を始めるとサイレント モードになり、一時停止や休憩で解除されます。", "먼저 허용이 필요합니다. 다음 목록에서 FlipClock을 찾아 켜 주세요. 집중을 시작하면 방해 금지가 켜지고, 일시정지하거나 쉴 때 꺼집니다.", "Android doit d’abord l’autoriser : activez FlipClock dans la liste suivante. Le mode démarre avec votre session et s’arrête en pause.", "Android muss das erst erlauben: Schalte FlipClock in der nächsten Liste ein. „Bitte nicht stören“ beginnt dann mit dem Fokus und endet, wenn du pausierst.", "Primero hay que permitirlo: activa FlipClock en la lista siguiente. No molestar empezará con tu sesión y terminará al pausar o descansar.", "Primeiro é preciso permitir: ative o FlipClock na próxima lista. O Não perturbe começa com a sessão e termina ao pausar ou descansar.", "Сначала нужно разрешение: включите FlipClock в следующем списке. Режим включится вместе с фокусом и выключится на паузе или перерыве.", "يلزم السماح بذلك أولاً: فعّل FlipClock في القائمة التالية. يبدأ وضع عدم الإزعاج مع جلسة التركيز وينتهي عند الإيقاف أو الاستراحة."),
+    // The name of the app as the system shows it goes in place of %s.
+    "dnd_access" to listOf("先要在系统里允许它控制勿扰：在接下来的列表里找到 %s 并打开。之后开始专注就进入勿扰，暂停或休息时自动退出。", "Android has to allow this first: find %s in the next list and turn it on. Do Not Disturb then starts with your focus session and ends when you pause or take a break.", "最初に許可が必要です。次の一覧で %s をオンにしてください。集中を始めるとサイレント モードになり、一時停止や休憩で解除されます。", "먼저 허용이 필요합니다. 다음 목록에서 %s을 찾아 켜 주세요. 집중을 시작하면 방해 금지가 켜지고, 일시정지하거나 쉴 때 꺼집니다.", "Android doit d’abord l’autoriser : activez %s dans la liste suivante. Le mode démarre avec votre session et s’arrête en pause.", "Android muss das erst erlauben: Schalte %s in der nächsten Liste ein. „Bitte nicht stören“ beginnt dann mit dem Fokus und endet, wenn du pausierst.", "Primero hay que permitirlo: activa %s en la lista siguiente. No molestar empezará con tu sesión y terminará al pausar o descansar.", "Primeiro é preciso permitir: ative o %s na próxima lista. O Não perturbe começa com a sessão e termina ao pausar ou descansar.", "Сначала нужно разрешение: включите %s в следующем списке. Режим включится вместе с фокусом и выключится на паузе или перерыве.", "يلزم السماح بذلك أولاً: فعّل %s في القائمة التالية. يبدأ وضع عدم الإزعاج مع جلسة التركيز وينتهي عند الإيقاف أو الاستراحة."),
     "short_break" to listOf("短休息", "Short Break", "短い休憩", "짧은 휴식", "Pause courte", "Kurze Pause", "Descanso corto", "Pausa curta", "Короткий перерыв", "استراحة قصيرة"),
     "long_break" to listOf("长休息", "Long Break", "長い休憩", "긴 휴식", "Pause longue", "Lange Pause", "Descanso largo", "Pausa longa", "Длинный перерыв", "استراحة طويلة"),
     "custom" to listOf("自定义", "Custom", "カスタム", "사용자 지정", "Personnalisé", "Benutzerdefiniert", "Personalizado", "Personalizado", "Своя дата", "مخصص"),

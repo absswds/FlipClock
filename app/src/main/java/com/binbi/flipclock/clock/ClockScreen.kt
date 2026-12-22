@@ -17,18 +17,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.binbi.flipclock.ui.OneLineText
 
 /**
  * The full standby screen: the flip clock with the date above its first card and the signature
@@ -106,16 +105,5 @@ fun ClockScreen(
                 }
             }
         }
-    }
-}
-
-/** Text that gets smaller rather than wrapping when there is no room for it. */
-@Composable
-private fun OneLineText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier) {
-        val measurer = rememberTextMeasurer()
-        val width = remember(text, style) { measurer.measure(text, style, maxLines = 1, softWrap = false).size.width }
-        val scale = minOf(1f, constraints.maxWidth * 0.99f / width.coerceAtLeast(1))
-        Text(text, style = style.copy(fontSize = style.fontSize * scale), maxLines = 1, softWrap = false)
     }
 }

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useCallback, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useCallback, type CSSProperties } from 'react';
 import { useTime } from './hooks/useTime';
 import { useSettings } from './hooks/useSettings';
 import { useTimer } from './hooks/useTimer';
@@ -6,7 +6,7 @@ import { useStopwatch } from './hooks/useStopwatch';
 import { useCountdown } from './hooks/useCountdown';
 import { usePomodoro } from './hooks/usePomodoro';
 import { buildState } from './logic/buildState';
-import { resolveLang } from './logic/i18n';
+import { isRightToLeft, resolveLang, t } from './logic/i18n';
 import { toolColors } from './logic/themes';
 import ClockScreen from './components/ClockScreen';
 import SettingsScreen from './components/SettingsScreen';
@@ -48,6 +48,13 @@ export default function App({ page, onNavigate }: AppProps) {
   const theme = clockState.theme;
   const colors = toolColors(theme);
   const lang = resolveLang(settings.language);
+  const isRtl = isRightToLeft(lang);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
+    document.title = t(lang, 'defaultSignature');
+  }, [lang, isRtl]);
 
   const renderPage = () => {
     switch (page) {
@@ -141,7 +148,8 @@ export default function App({ page, onNavigate }: AppProps) {
   const onPointerUp = useCallback(
     (e: React.PointerEvent) => {
       if (!pointerRef.current) return;
-      const dx = e.clientX - pointerRef.current.x;
+      // The pages follow each other in reading direction.
+      const dx = (e.clientX - pointerRef.current.x) * (isRtl ? -1 : 1);
       const dy = e.clientY - pointerRef.current.y;
       const threshold = 120;
       if (Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy) * 2) {
@@ -153,7 +161,7 @@ export default function App({ page, onNavigate }: AppProps) {
         }
       }
     },
-    [page, onNavigate],
+    [page, onNavigate, isRtl],
   );
 
   return (

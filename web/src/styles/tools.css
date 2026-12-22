@@ -480,8 +480,10 @@
   .tool-page .countdown-add:hover {
     color: var(--text);
   }
+}
 
-  /* With a mouse, deleting only shows up where it is needed. */
+/* With a mouse, deleting only shows up where it is needed, and beside the list if there is room. */
+@media (hover: hover) and (min-width: 600px) {
   .tool-page .countdown-delete {
     position: absolute;
     inset-inline-start: 100%;
@@ -647,6 +649,8 @@
 
 .theme-swatch {
   display: grid;
+  /* Previews stay the same size when only one of the names takes two lines. */
+  align-content: start;
   gap: 10px;
   color: var(--text-soft);
   font-size: 14px;

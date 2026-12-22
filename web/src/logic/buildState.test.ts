@@ -96,6 +96,23 @@ describe('buildState', () => {
     expect(state.dateText).toContain('1日');
   });
 
+  it.each([
+    ['en', 'Wednesday, July 1, 2026'],
+    ['ko', '2026년 7월 1일 수요일'],
+    ['fr', 'mercredi 1 juillet 2026'],
+    ['de', 'Mittwoch, 1. Juli 2026'],
+  ])('writes the date the way it is written in %s', (language, expected) => {
+    const state = buildState(makeShanghaiDate('2026-07-01T14:08:35'), makeSettings({ language }));
+
+    expect(state.dateText).toBe(expected);
+  });
+
+  it('writes Arabic dates in the same calendar and digits as the clock', () => {
+    const state = buildState(makeShanghaiDate('2026-07-01T14:08:35'), makeSettings({ language: 'ar' }));
+
+    expect(state.dateText).toContain('2026');
+  });
+
   it('picks the correct theme by id', () => {
     const d = new Date();
     const state = buildState(d, makeSettings({ themeId: 'pure_black' }));
