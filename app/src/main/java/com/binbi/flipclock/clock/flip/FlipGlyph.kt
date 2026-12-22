@@ -1,5 +1,8 @@
 package com.binbi.flipclock.clock.flip
 
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -19,18 +22,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.constrainHeight
 import com.binbi.flipclock.ui.theme.ClockDigitFontFamily
 import com.binbi.flipclock.ui.theme.ClockDigitFontWeight
 import com.binbi.flipclock.ui.theme.ClockTheme
+import kotlin.math.roundToInt
 
 /**
  * One flipping digit. No card frame of its own — it draws the digit on the theme's card gradient,
@@ -198,20 +206,12 @@ private fun DigitFace(
             fontWeight = ClockDigitFontWeight,
             fontFamily = ClockDigitFontFamily,
             textAlign = TextAlign.Center,
-            // scaleX widens the glyph slightly; translationY nudges it up to the optical center
-            // (bold numerals sit visually low because of baseline/descent metrics).
-            modifier = Modifier.graphicsLayer {
-                scaleX = 1.04f
-                translationY = -size.height * 0.08f
-            },
+            modifier = Modifier
+                .centerOnGlyph(rememberGlyphCenter(fontSize))
+                // Widens the glyph slightly.
+                .graphicsLayer { scaleX = 1.04f },
             style = TextStyle(
                 platformStyle = PlatformTextStyle(includeFontPadding = false),
-                // Trim only the top leading; keep the bottom so round digits' baseline overshoot
-                // isn't clipped. We center the glyph ourselves via the translationY nudge above.
-                lineHeightStyle = LineHeightStyle(
-                    alignment = LineHeightStyle.Alignment.Center,
-                    trim = LineHeightStyle.Trim.FirstLineTop,
-                ),
                 shadow = Shadow(
                     color = Color.Black.copy(alpha = 0.22f),
                     offset = Offset(0f, 2.5f),
@@ -219,5 +219,34 @@ private fun DigitFace(
                 ),
             ),
         )
+    }
+}
+
+/** How far the middle of a digit is from the baseline, in pixels; negative is above it. */
+@Composable
+private fun rememberGlyphCenter(fontSize: TextUnit): Float {
+    val typeface = LocalFontFamilyResolver.current.resolve(ClockDigitFontFamily, ClockDigitFontWeight).value as Typeface
+    val density = LocalDensity.current
+    return remember(typeface, density, fontSize) {
+        val bounds = Rect()
+        Paint().apply {
+            this.typeface = typeface
+            textSize = with(density) { fontSize.toPx() }
+            // One measure for all digits, so they share a baseline.
+            getTextBounds("0", 0, 1, bounds)
+        }
+        bounds.exactCenterY()
+    }
+}
+
+/**
+ * Puts the middle of the digit itself, not of its line, at the middle of the card. A line has room
+ * for descenders that digits don't have, and how much differs from font to font.
+ */
+private fun Modifier.centerOnGlyph(glyphCenter: Float): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val height = constraints.constrainHeight(placeable.height)
+    layout(placeable.width, height) {
+        placeable.place(0, (height / 2f - placeable[FirstBaseline] - glyphCenter).roundToInt())
     }
 }
