@@ -21,3 +21,6 @@ docs/superpowers/
 /desktop/dist/*
 !/desktop/dist/
 !/desktop/dist/placeholder.txt
+*.p12
+*.jks
+*.keystore

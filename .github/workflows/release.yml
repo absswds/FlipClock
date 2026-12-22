@@ -16,6 +16,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Android only installs an update that is signed with the same key.
+      - name: Prepare Android signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets to this repository."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.p12"
+
       - name: Ensure Gradle wrapper is executable
         run: chmod +x gradlew
 
@@ -54,8 +66,12 @@ jobs:
       - name: Test Android
         run: ./gradlew :app:testDebugUnitTest --no-daemon
 
-      - name: Build Android debug package
-        run: ./gradlew :app:assembleDebug --no-daemon
+      - name: Build Android package
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.p12
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: ./gradlew :app:assembleRelease --no-daemon
 
       - name: Build Desktop Launcher (Windows exe)
         run: |
@@ -73,7 +89,7 @@ jobs:
           cd web/dist
           zip -r "../../release-assets/flipclock-web-${GITHUB_REF_NAME}.zip" .
           cd ../..
-          cp app/build/outputs/apk/debug/app-debug.apk "release-assets/flipclock-android-${GITHUB_REF_NAME}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "release-assets/flipclock-android-${GITHUB_REF_NAME}.apk"
           cp desktop/flipclock-desktop.exe "release-assets/flipclock-desktop-${GITHUB_REF_NAME}.exe"
 
       - name: Upload workflow artifacts

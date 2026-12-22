@@ -55,7 +55,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -73,6 +72,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.binbi.flipclock.R
 import com.binbi.flipclock.core.settings.AppLanguage
 import com.binbi.flipclock.core.settings.labelFor
@@ -104,7 +104,7 @@ fun TimerScreen(
     onStarted: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val timer = state.timer
     // A paused timer is not an idle one.
     val isEditing = !timer.isRunning && !timer.isComplete && timer.remainingMillis == timer.durationMillis
@@ -188,7 +188,7 @@ fun StopwatchScreen(
     language: AppLanguage,
     modifier: Modifier = Modifier,
 ) {
-    val stopwatch by viewModel.uiState.collectAsState()
+    val stopwatch by viewModel.uiState.collectAsStateWithLifecycle()
     val elapsed = stopwatch.elapsedMillis
     val laps = stopwatch.lapsMillis
 
@@ -283,7 +283,7 @@ fun PomodoroScreen(
     onStarted: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val timer = state.timer
     val isFocus = state.mode == PomodoroMode.FOCUS
     val isPaused = !timer.isRunning && timer.remainingMillis < timer.durationMillis
@@ -358,7 +358,7 @@ fun PomodoroScreen(
 @Composable
 private fun DoNotDisturbChip(viewModel: PomodoroViewModel, language: AppLanguage) {
     if (!DoNotDisturb.isSupported) return
-    val isOn by viewModel.isDoNotDisturbOn.collectAsState()
+    val isOn by viewModel.isDoNotDisturbOn.collectAsStateWithLifecycle()
     var isAsking by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
 

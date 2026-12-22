@@ -1,1 +1,1 @@
-# Default ProGuard rules. No custom rules needed for v1.
+# Default ProGuard rules. The defaults cover this app.

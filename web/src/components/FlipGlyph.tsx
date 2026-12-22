@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import type { ClockTheme } from '../logic/themes';
 
 interface FlipGlyphProps {
@@ -30,146 +30,97 @@ export default function FlipGlyph({
 
   const halfH = Math.floor(height / 2);
 
-  const names = useMemo(() => {
-    const id = Math.random().toString(36).slice(2, 8);
-    return {
-      topFlap: `ft-${id}`,
-      topShadow: `fts-${id}`,
-      topHighlight: `fth-${id}`,
-      bottomFlap: `fb-${id}`,
-      bottomShadow: `fbs-${id}`,
-    };
-  }, []);
-
   useEffect(() => {
     if (digit === shown) return;
     setPrevious(shown);
     setShown(digit);
     setAnimating(true);
     setFlipId((k) => k + 1);
-
-    // Guaranteed cleanup via timer — more reliable than onAnimationEnd
-    const timer = setTimeout(() => {
-      setAnimating(false);
-      setPrevious(digit);
-    }, 650);
-
-    return () => clearTimeout(timer);
   }, [digit, shown]);
+
+  // Back to one plain digit after the flip. A timer is more reliable than onAnimationEnd.
+  useEffect(() => {
+    if (flipId === 0) return;
+    const timer = setTimeout(() => setAnimating(false), 650);
+    return () => clearTimeout(timer);
+  }, [flipId]);
 
   const oldDigit = previous;
   const newDigit = shown;
 
   return (
-    <>
-      <style>{`
-        @keyframes ${names.topFlap} {
-          0%        { transform: rotateX(0deg);   opacity: 1; }
-          30.6%     { transform: rotateX(-90deg);  opacity: 1; }
-          30.7%     { opacity: 0; }
-          100%      { transform: rotateX(-90deg);  opacity: 0; }
-        }
-        @keyframes ${names.topShadow} {
-          0%        { opacity: 0; }
-          30.6%     { opacity: 0.68; }
-          30.7%     { opacity: 0; }
-          100%      { opacity: 0; }
-        }
-        @keyframes ${names.topHighlight} {
-          0%        { opacity: 0.16; }
-          30.6%     { opacity: 0; }
-          100%      { opacity: 0; }
-        }
-        @keyframes ${names.bottomFlap} {
-          0%, 30.6% { transform: rotateX(-90deg);  opacity: 0; }
-          30.7%     { transform: rotateX(-90deg);  opacity: 1; }
-          61.3%     { transform: rotateX(-15deg);  opacity: 1; }
-          77.4%     { transform: rotateX(-2deg);   opacity: 1; }
-          87.9%     { transform: rotateX(2deg);    opacity: 1; }
-          100%      { transform: rotateX(0deg);    opacity: 1; }
-        }
-        @keyframes ${names.bottomShadow} {
-          0%, 30.6% { opacity: 0; }
-          30.7%     { opacity: 0.68; }
-          61.3%     { opacity: 0.113; }
-          77.4%     { opacity: 0.015; }
-          100%      { opacity: 0; }
-        }
-      `}</style>
+    <div
+      style={{
+        width,
+        height,
+        position: 'relative',
+        perspective: '800px',
+        perspectiveOrigin: 'center center',
+        overflow: 'hidden',
+      }}
+    >
+      {!animating ? (
+        <DigitFace digit={newDigit} theme={theme} width={width} height={height} fontSize={fontSize} shift={shift} />
+      ) : (
+        <div key={flipId}>
+          {/* Static top: new digit */}
+          <div style={{ width, height: halfH, overflow: 'hidden', position: 'absolute', top: 0, left: 0 }}>
+            <DigitFace digit={newDigit} theme={theme} width={width} height={height} fontSize={fontSize} shift={shift} />
+          </div>
 
-      <div
-        style={{
-          width,
-          height,
-          position: 'relative',
-          perspective: '800px',
-          perspectiveOrigin: 'center center',
-          overflow: 'hidden',
-        }}
-      >
-        {!animating ? (
-          <DigitFace digit={newDigit} theme={theme} width={width} height={height} fontSize={fontSize} shift={shift} />
-        ) : (
-          <div key={flipId}>
-            {/* Static top: new digit */}
-            <div style={{ width, height: halfH, overflow: 'hidden', position: 'absolute', top: 0, left: 0 }}>
-              <DigitFace digit={newDigit} theme={theme} width={width} height={height} fontSize={fontSize} shift={shift} />
-            </div>
-
-            {/* Static bottom: old digit */}
-            <div style={{ width, height: halfH, overflow: 'hidden', position: 'absolute', top: halfH, left: 0 }}>
-              <div style={{ marginTop: -halfH }}>
-                <DigitFace digit={oldDigit} theme={theme} width={width} height={height} fontSize={fontSize} shift={shift} />
-              </div>
-            </div>
-
-            {/* Top flap: old digit falling 0→-90° */}
-            <div
-              style={{
-                width, height: halfH, overflow: 'hidden',
-                position: 'absolute', top: 0, left: 0,
-                transformOrigin: '50% 100%',
-                transformStyle: 'preserve-3d',
-                backfaceVisibility: 'hidden',
-                zIndex: 2,
-                animation: `${names.topFlap} 620ms forwards`,
-              }}
-            >
+          {/* Static bottom: old digit */}
+          <div style={{ width, height: halfH, overflow: 'hidden', position: 'absolute', top: halfH, left: 0 }}>
+            <div style={{ marginTop: -halfH }}>
               <DigitFace digit={oldDigit} theme={theme} width={width} height={height} fontSize={fontSize} shift={shift} />
-              <div style={{
-                position: 'absolute', inset: 0, background: 'white', pointerEvents: 'none',
-                animation: `${names.topHighlight} 620ms forwards`,
-              }} />
-              <div style={{
-                position: 'absolute', inset: 0, background: 'black', pointerEvents: 'none',
-                animation: `${names.topShadow} 620ms forwards`,
-              }} />
-            </div>
-
-            {/* Bottom flap: new digit dropping -90→0° */}
-            <div
-              style={{
-                width, height: halfH, overflow: 'hidden',
-                position: 'absolute', top: halfH, left: 0,
-                transformOrigin: '50% 0%',
-                transformStyle: 'preserve-3d',
-                backfaceVisibility: 'hidden',
-                zIndex: 2,
-                animation: `${names.bottomFlap} 620ms forwards`,
-              }}
-            >
-              <div style={{ marginTop: -halfH }}>
-                <DigitFace digit={newDigit} theme={theme} width={width} height={height} fontSize={fontSize} shift={shift} />
-              </div>
-              <div style={{
-                position: 'absolute', inset: 0, background: 'black', pointerEvents: 'none',
-                animation: `${names.bottomShadow} 620ms forwards`,
-              }} />
             </div>
           </div>
-        )}
-      </div>
-    </>
+
+          {/* Top flap: old digit falling 0→-90° */}
+          <div
+            style={{
+              width, height: halfH, overflow: 'hidden',
+              position: 'absolute', top: 0, left: 0,
+              transformOrigin: '50% 100%',
+              transformStyle: 'preserve-3d',
+              backfaceVisibility: 'hidden',
+              zIndex: 2,
+              animation: 'flip-top 620ms forwards',
+            }}
+          >
+            <DigitFace digit={oldDigit} theme={theme} width={width} height={height} fontSize={fontSize} shift={shift} />
+            <div style={{
+              position: 'absolute', inset: 0, background: 'white', pointerEvents: 'none',
+              animation: 'flip-top-highlight 620ms forwards',
+            }} />
+            <div style={{
+              position: 'absolute', inset: 0, background: 'black', pointerEvents: 'none',
+              animation: 'flip-top-shadow 620ms forwards',
+            }} />
+          </div>
+
+          {/* Bottom flap: new digit dropping -90→0° */}
+          <div
+            style={{
+              width, height: halfH, overflow: 'hidden',
+              position: 'absolute', top: halfH, left: 0,
+              transformOrigin: '50% 0%',
+              transformStyle: 'preserve-3d',
+              backfaceVisibility: 'hidden',
+              zIndex: 2,
+              animation: 'flip-bottom 620ms forwards',
+            }}
+          >
+            <div style={{ marginTop: -halfH }}>
+              <DigitFace digit={newDigit} theme={theme} width={width} height={height} fontSize={fontSize} shift={shift} />
+            </div>
+            <div style={{
+              position: 'absolute', inset: 0, background: 'black', pointerEvents: 'none',
+              animation: 'flip-bottom-shadow 620ms forwards',
+            }} />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
