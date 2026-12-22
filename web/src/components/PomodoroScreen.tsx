@@ -5,8 +5,7 @@ import type { Lang } from '../logic/i18n';
 import { formatMinutes, t } from '../logic/i18n';
 import { formatDuration } from '../logic/formatDuration';
 import { alertComplete, stopChime } from '../logic/notify';
-import FlipDurationDisplay from './FlipDurationDisplay';
-import { Chip, IconButton, PrimaryButton, ToolPage } from './ToolKit';
+import { Controls, FlipStage, TickRuler, ToolPage } from './ToolKit';
 
 interface PomodoroScreenProps {
   theme: ClockTheme;
@@ -20,7 +19,7 @@ interface PomodoroScreenProps {
   lang: Lang;
 }
 
-const FOCUS_MINUTES = [15, 25, 30, 45, 60];
+const FOCUS_LABELS = [5, 15, 25, 30, 45, 60].map((m) => ({ at: m / 60, text: String(m) }));
 const SESSIONS_PER_ROUND = 4;
 
 export default function PomodoroScreen({
@@ -38,52 +37,55 @@ export default function PomodoroScreen({
     wasAlert.current = showCompletionAlert;
   }, [showCompletionAlert, alertText]);
 
-  const isPaused = !timer.isRunning && timer.remainingMillis < timer.durationMillis;
-  // A long break fills the round; the dots start over with the next focus session.
+  const { isRunning, remainingMillis, durationMillis } = timer;
+  const isPaused = !isRunning && remainingMillis < durationMillis;
+  const isEditing = isFocus && !isRunning && !isPaused;
+  const minutes = Math.round(durationMillis / 60_000);
+  // A long break fills the round; the marks start over with the next focus session.
   const doneInRound = mode === 'LONG_BREAK' ? SESSIONS_PER_ROUND : completedFocusSessions % SESSIONS_PER_ROUND;
 
   return (
     <ToolPage>
       <header className="tool-header">
-        <h1>{t(lang, isFocus ? 'focusMode' : mode === 'SHORT_BREAK' ? 'shortBreak' : 'longBreak')}</h1>
-        {showCompletionAlert ? (
-          <button type="button" className="tool-banner" onClick={onDismissAlert}>{alertText}</button>
-        ) : (
-          <div className="tool-sessions" role="img" aria-label={`${completedFocusSessions} ${t(lang, 'completed')}`}>
-            {Array.from({ length: SESSIONS_PER_ROUND }, (_, i) => (
-              <span key={i} className={i < doneInRound ? 'done' : isFocus && i === doneInRound ? 'current' : undefined} />
-            ))}
-          </div>
-        )}
+        {showCompletionAlert
+          ? <button type="button" className="tool-alert" onClick={onDismissAlert}>{alertText}</button>
+          : <h1>{t(lang, isFocus ? 'focusMode' : mode === 'SHORT_BREAK' ? 'shortBreak' : 'longBreak')}</h1>}
+        <div className="tool-sessions" role="img" aria-label={`${completedFocusSessions} ${t(lang, 'completed')}`}>
+          {Array.from({ length: SESSIONS_PER_ROUND }, (_, i) => (
+            <span key={i} className={i < doneInRound ? 'done' : isFocus && i === doneInRound ? 'current' : undefined} />
+          ))}
+        </div>
       </header>
 
-      <div className="tool-stage">
-        <FlipDurationDisplay text={formatDuration(timer.remainingMillis, false)} theme={theme} />
-      </div>
-
-      <div className="tool-controls">
-        {timer.isRunning
-          ? <PrimaryButton icon="pause" onClick={onPause}>{t(lang, 'pause')}</PrimaryButton>
-          : <PrimaryButton icon="play" onClick={() => { stopChime(); onStart(); }}>{t(lang, isPaused ? 'resume' : 'start')}</PrimaryButton>}
-        <IconButton icon="skip" label={t(lang, 'skip')} onClick={() => { stopChime(); onSkip(); }} />
-        <IconButton icon="reset" label={t(lang, 'reset')} onClick={() => { stopChime(); onReset(); }} />
-      </div>
-
-      {/* Always takes up its row so the cards don't jump when it hides. */}
-      <div className="tool-chips" style={{ visibility: isFocus && !timer.isRunning ? 'visible' : 'hidden' }}>
-        {FOCUS_MINUTES.map((m) => (
-          <Chip
-            key={m}
-            selected={timer.durationMillis === m * 60_000}
-            onClick={() => {
-              onUpdateSettings({ focusMinutes: m, shortBreakMinutes: 5, longBreakMinutes: 15 });
-              onReset();
+      <FlipStage text={formatDuration(remainingMillis, false)} theme={theme}>
+        {isEditing ? (
+          <TickRuler
+            value={minutes / 60}
+            labels={FOCUS_LABELS}
+            input={{
+              label: t(lang, 'focusMode'),
+              value: minutes,
+              valueText: formatMinutes(lang, minutes),
+              step: 5,
+              min: 5,
+              onChange: (focusMinutes) => onUpdateSettings({ focusMinutes, shortBreakMinutes: 5, longBreakMinutes: 15 }),
             }}
-          >
-            {formatMinutes(lang, m)}
-          </Chip>
-        ))}
-      </div>
+          />
+        ) : (
+          <TickRuler
+            value={remainingMillis / durationMillis}
+            labels={[{ at: 0, text: '0' }, { at: 1, text: String(minutes) }]}
+          />
+        )}
+      </FlipStage>
+
+      <Controls
+        icon={isRunning ? 'pause' : 'play'}
+        label={t(lang, isRunning ? 'pause' : isPaused ? 'resume' : 'start')}
+        onClick={isRunning ? onPause : () => { stopChime(); onStart(); }}
+        left={{ label: t(lang, 'reset'), onClick: () => { stopChime(); onReset(); } }}
+        right={{ label: t(lang, 'skip'), onClick: () => { stopChime(); onSkip(); } }}
+      />
     </ToolPage>
   );
 }

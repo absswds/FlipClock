@@ -148,7 +148,7 @@ export function byId(id: string): ClockTheme {
   return allThemes.find((t) => t.id === id) ?? PaperDesk;
 }
 
-/** Colours for controls and panels. Port of toolColors() in ProductivityScreens.kt. */
+/** Colours for everything around the flip cards. `mark` is the red of a clock's second hand. */
 export function toolColors(theme: ClockTheme) {
   const isLight = luminance(theme.background) > 0.5;
   return {
@@ -157,10 +157,9 @@ export function toolColors(theme: ClockTheme) {
     border: isLight ? theme.cardEdge : '#333338',
     textPrimary: isLight ? '#2D241B' : '#F4F4F5',
     textSecondary: theme.date,
-    accent: theme.accent,
-    accentText: luminance(theme.accent) > 0.55 ? '#19130D' : '#FFFFFF',
-    navBackground: isLight ? 'rgba(255,255,255,0.82)' : 'rgba(24,24,27,0.86)',
-    navActive: isLight ? `${theme.accent}29` : '#2C2C30',
+    // Dimmer on the night theme, which is meant for a dark room.
+    mark: isLight ? '#CF3A22' : theme.id === 'pure_black' ? '#C2452F' : '#FF5A3C',
+    navBackground: isLight ? 'rgba(255,252,246,0.86)' : 'rgba(24,24,27,0.86)',
   };
 }
 

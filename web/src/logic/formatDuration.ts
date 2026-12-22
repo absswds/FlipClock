@@ -44,6 +44,18 @@ export function splitFlipText(text: string): FlipTextPart[] {
   return parts;
 }
 
+const SEPARATOR_WEIGHT = 0.38;
+
+/** Card height for a digit width of 1. Paper Desk uses the slightly squarer card of the clock page. */
+const cardAspect = (isPaperDesk: boolean) => (isPaperDesk ? 1.58 : 1.78);
+
+/** Width / height of a whole row of cards, so its box can be sized to fit without gaps. */
+export function flipAspectRatio(text: string, isPaperDesk: boolean): number {
+  const glyphs = splitFlipText(text)
+    .reduce((sum, part) => sum + (part.type === 'digits' ? part.digits.length : SEPARATOR_WEIGHT), 0);
+  return glyphs / cardAspect(isPaperDesk);
+}
+
 export interface FlipDurationLayout {
   glyphWidth: number;
   cardHeight: number;
@@ -63,17 +75,15 @@ export function calculateFlipDurationLayout(
   maxHeight: number,
   isPaperDesk = false,
 ): FlipDurationLayout {
-  const separatorWeight = 0.38;
-  // Paper Desk uses the same slightly squarer card as the clock page.
-  const aspectRatio = isPaperDesk ? 1.58 : 1.78;
-  const weightedGlyphs = Math.max(1, digitCount) + separatorCount * separatorWeight;
+  const aspectRatio = cardAspect(isPaperDesk);
+  const weightedGlyphs = Math.max(1, digitCount) + separatorCount * SEPARATOR_WEIGHT;
   const glyphWidth = Math.min(maxWidth / weightedGlyphs, maxHeight / aspectRatio);
 
   return {
     glyphWidth,
     cardHeight: glyphWidth * aspectRatio,
     fontSize: glyphWidth * (isPaperDesk ? 1.42 : 1.52),
-    separatorWidth: glyphWidth * separatorWeight,
+    separatorWidth: glyphWidth * SEPARATOR_WEIGHT,
     dotSize: glyphWidth * 0.13,
   };
 }

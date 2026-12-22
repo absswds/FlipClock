@@ -117,4 +117,20 @@ describe('TimerScreen', () => {
 
     expect(onStart).toHaveBeenCalledWith();
   });
+
+  it('sets the duration from the ruler, and never to zero', () => {
+    const onStart = vi.fn();
+    render(
+      <TimerScreen theme={ClassicBlack} state={makeState()} onStart={onStart} onPause={vi.fn()} onReset={vi.fn()} lang="zh" />,
+    );
+    const ruler = screen.getByRole('slider', { name: '计时' });
+
+    fireEvent.change(ruler, { target: { value: '25' } });
+    fireEvent.click(screen.getByRole('button', { name: '开始' }));
+    expect(onStart).toHaveBeenLastCalledWith(25 * 60_000);
+
+    fireEvent.change(ruler, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: '开始' }));
+    expect(onStart).toHaveBeenLastCalledWith(60_000);
+  });
 });

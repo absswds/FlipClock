@@ -69,13 +69,17 @@ export function buildState(
   const locale = LOCALE_MAP[lang] ?? LOCALE_MAP.zh;
   const timezone = resolveClockTimezone(settings.timezone);
 
+  // Arabic would otherwise come back in Arabic-Indic digits, which Number() can't read.
+  const numberingSystem = 'latn';
   const timeParts = safeFormatter(locale, timezone, {
+    numberingSystem,
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(now);
   const dateParts = safeFormatter(locale, timezone, {
+    numberingSystem,
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',

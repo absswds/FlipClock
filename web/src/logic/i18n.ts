@@ -228,6 +228,13 @@ export function t(lang: Lang, key: TextKey): string {
   return ui[lang]?.[key] ?? ui.zh[key] ?? key;
 }
 
+/** The word that goes with a number of days: "day", "days", "天". */
+export function dayUnit(lang: Lang, days: number): string {
+  return new Intl.NumberFormat(lang, { style: 'unit', unit: 'day', unitDisplay: 'long' })
+    .formatToParts(days)
+    .find((part) => part.type === 'unit')?.value ?? t(lang, 'days');
+}
+
 /** "5 min" / "5分钟" in the UI language. */
 export function formatMinutes(lang: Lang, minutes: number): string {
   return new Intl.NumberFormat(lang, { style: 'unit', unit: 'minute', unitDisplay: 'short' }).format(minutes);

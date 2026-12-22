@@ -124,5 +124,5 @@ export function useCountdown() {
     });
   };
 
-  return { target, remaining, targets, setTarget, deleteTarget, restorePresets };
+  return { now, target, remaining, targets, setTarget, deleteTarget, restorePresets };
 }

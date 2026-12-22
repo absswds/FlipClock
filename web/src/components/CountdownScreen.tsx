@@ -1,18 +1,18 @@
-import { useCallback, useState, useEffect, useRef, type FormEvent } from 'react';
+import { useCallback, useState, useEffect, useRef, type CSSProperties, type FormEvent } from 'react';
 import type { ClockTheme } from '../logic/themes';
 import type { CountdownTarget, CountdownRemaining } from '../logic/productivityModels';
 import type { Lang, TextKey } from '../logic/i18n';
-import { t } from '../logic/i18n';
-import { formatDuration } from '../logic/formatDuration';
+import { dayUnit, t } from '../logic/i18n';
+import { computeCountdownRemaining, formatDuration } from '../logic/formatDuration';
 import { alertComplete } from '../logic/notify';
-import FlipDurationDisplay from './FlipDurationDisplay';
-import { Chip, Icon, PrimaryButton, ToolPage } from './ToolKit';
+import { FlipStage, Icon, PrimaryButton, ToolPage } from './ToolKit';
 
 interface CountdownScreenProps {
   theme: ClockTheme;
   /** null when every target has been deleted. */
   target: CountdownTarget | null;
   remaining: CountdownRemaining | null;
+  now: number;
   targets: CountdownTarget[];
   onSetTarget: (t: CountdownTarget) => void;
   onDeleteTarget: (id: string) => void;
@@ -21,7 +21,7 @@ interface CountdownScreenProps {
 }
 
 export default function CountdownScreen({
-  theme, target, remaining, targets, onSetTarget, onDeleteTarget, onRestorePresets, lang,
+  theme, target, remaining, now, targets, onSetTarget, onDeleteTarget, onRestorePresets, lang,
 }: CountdownScreenProps) {
   const [showCreate, setShowCreate] = useState(false);
   const [toDelete, setToDelete] = useState<CountdownTarget | null>(null);
@@ -41,68 +41,77 @@ export default function CountdownScreen({
     last.current = { id: target?.id, isDone };
   }, [isDone, target, titleFor]);
 
+  const time = remaining && formatDuration((remaining.hours * 3600 + remaining.minutes * 60 + remaining.seconds) * 1000);
+
   return (
     <ToolPage>
-      {target && remaining ? (
-        <div className="countdown-stage">
-          <div className="countdown-heading">
-            <header className="tool-header">
+      {/* The column is as wide as its cards, so the list stays close to them. */}
+      <div className="countdown" style={{ '--day-digits': String(remaining?.days ?? 0).length } as CSSProperties}>
+        {target && remaining && time ? (
+          <div className="countdown-hero">
+            <header>
               <h1>{titleFor(target)}</h1>
               <time dateTime={target.date}>{formatDate(target.date, lang)}</time>
             </header>
-            <div className="countdown-days">
-              <strong style={{ color: theme.digit }}>{remaining.days}</strong>
-              <span>{t(lang, 'days')}</span>
+            {/* On the last day the hours take over from the big day cards. */}
+            {remaining.days > 0 && (
+              <div className="countdown-days">
+                <FlipStage text={String(remaining.days)} theme={theme} />
+                <span>{dayUnit(lang, remaining.days)}</span>
+              </div>
+            )}
+            <div className="countdown-time" data-last-day={remaining.days === 0}>
+              <FlipStage text={time} theme={theme} />
             </div>
           </div>
-          <div className="tool-stage">
-            <FlipDurationDisplay
-              text={formatDuration((remaining.hours * 3600 + remaining.minutes * 60 + remaining.seconds) * 1000)}
-              theme={theme}
-            />
+        ) : (
+          <div className="tool-empty">
+            <h1>{t(lang, 'noTarget')}</h1>
+            <PrimaryButton icon="reset" onClick={onRestorePresets}>{t(lang, 'restorePresets')}</PrimaryButton>
           </div>
-        </div>
-      ) : (
-        <div className="tool-empty">
-          <h1>{t(lang, 'noTarget')}</h1>
-          <PrimaryButton icon="reset" onClick={onRestorePresets}>{t(lang, 'restorePresets')}</PrimaryButton>
-        </div>
-      )}
+        )}
 
-      <div className="tool-chips">
-        {targets.map((item) => (
-          <span key={item.id} className="tool-chip-group" data-selected={item.id === target?.id}>
-            <Chip selected={item.id === target?.id} onClick={() => onSetTarget(item)}>{titleFor(item)}</Chip>
-            <button
-              type="button"
-              className="tool-chip-delete"
-              aria-label={`${t(lang, 'deleteWord')} ${titleFor(item)}`}
-              onClick={() => setToDelete(item)}
-            >
-              <Icon name="close" size={14} />
+        <div className="countdown-list">
+          {targets.length > 0 && (
+            <ul>
+              {targets.map((item) => {
+                const { days } = computeCountdownRemaining(item.date, now);
+                return (
+                  <li key={item.id} data-selected={item.id === target?.id}>
+                    <button type="button" className="countdown-item" aria-pressed={item.id === target?.id} onClick={() => onSetTarget(item)}>
+                      <span>{titleFor(item)}</span>
+                      <span className="countdown-item-days"><strong>{days}</strong> {dayUnit(lang, days)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="countdown-delete"
+                      aria-label={`${t(lang, 'deleteWord')} ${titleFor(item)}`}
+                      onClick={() => setToDelete(item)}
+                    >
+                      <Icon name="close" size={16} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {showCreate ? (
+            <CreatePanel
+              lang={lang}
+              onCancel={() => setShowCreate(false)}
+              onAdd={(title, date) => {
+                onSetTarget({ id: `custom-${Date.now()}`, title, date, isPreset: false });
+                setShowCreate(false);
+              }}
+            />
+          ) : (
+            <button type="button" className="countdown-add" onClick={() => setShowCreate(true)}>
+              <Icon name="add" size={20} />
+              {t(lang, 'customDate')}
             </button>
-          </span>
-        ))}
-        <button
-          type="button"
-          className="tool-chip tool-chip-add"
-          aria-expanded={showCreate}
-          onClick={() => setShowCreate((v) => !v)}
-        >
-          <Icon name="add" size={16} />
-          {t(lang, 'customDate')}
-        </button>
+          )}
+        </div>
       </div>
-
-      {showCreate && (
-        <CreatePanel
-          lang={lang}
-          onAdd={(title, date) => {
-            onSetTarget({ id: `custom-${Date.now()}`, title, date, isPreset: false });
-            setShowCreate(false);
-          }}
-        />
-      )}
 
       {toDelete && (
         <DeleteDialog
@@ -128,7 +137,7 @@ function DeleteDialog({ lang, title, onCancel, onConfirm }: {
   return (
     <dialog
       ref={ref}
-      className="tool-panel tool-dialog"
+      className="tool-dialog"
       onClose={onCancel}
       onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
     >
@@ -144,7 +153,9 @@ function DeleteDialog({ lang, title, onCancel, onConfirm }: {
   );
 }
 
-function CreatePanel({ lang, onAdd }: { lang: Lang; onAdd: (title: string, date: string) => void }) {
+function CreatePanel({ lang, onAdd, onCancel }: {
+  lang: Lang; onAdd: (title: string, date: string) => void; onCancel: () => void;
+}) {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
 
@@ -154,19 +165,19 @@ function CreatePanel({ lang, onAdd }: { lang: Lang; onAdd: (title: string, date:
   };
 
   return (
-    <form className="tool-panel tool-create" onSubmit={submit}>
+    <form className="tool-create" onSubmit={submit}>
       <label>
         {t(lang, 'titleLabel')}
-        <input type="text" required value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input type="text" required autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />
       </label>
       <label>
         {t(lang, 'dateLabel')}
         <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
-      <button type="submit" className="tool-primary">
-        <Icon name="add" />
-        {t(lang, 'add')}
-      </button>
+      <footer>
+        <button type="button" className="tool-text-button" onClick={onCancel}>{t(lang, 'cancel')}</button>
+        <PrimaryButton type="submit" icon="add">{t(lang, 'add')}</PrimaryButton>
+      </footer>
     </form>
   );
 }

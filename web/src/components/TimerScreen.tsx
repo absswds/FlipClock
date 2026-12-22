@@ -5,8 +5,7 @@ import type { Lang } from '../logic/i18n';
 import { formatMinutes, t } from '../logic/i18n';
 import { formatDuration } from '../logic/formatDuration';
 import { alertComplete, stopChime } from '../logic/notify';
-import FlipDurationDisplay from './FlipDurationDisplay';
-import { Chip, IconButton, PrimaryButton, ToolPage } from './ToolKit';
+import { Controls, FlipStage, TickRuler, ToolPage } from './ToolKit';
 
 interface TimerScreenProps {
   theme: ClockTheme;
@@ -18,7 +17,7 @@ interface TimerScreenProps {
   lang: Lang;
 }
 
-const PRESET_MINUTES = [1, 3, 5, 10, 30];
+const MINUTE_LABELS = [1, 5, 10, 15, 20, 30, 45, 60].map((m) => ({ at: m / 60, text: String(m) }));
 
 /** Seconds per step and wrap-around for the hour, minute and second cards. */
 const SEGMENTS = [
@@ -77,47 +76,55 @@ export default function TimerScreen({ theme, state, onStart, onPause, onReset, l
     onStart(durationMillis);
   };
 
+  const main = isEditing
+    ? { icon: 'play' as const, label: 'start' as const, onClick: () => { stopChime(); onStart(editorSeconds * 1000); } }
+    : isComplete
+      ? { icon: 'reset' as const, label: 'restart' as const, onClick: restart }
+      : isRunning
+        ? { icon: 'pause' as const, label: 'pause' as const, onClick: onPause }
+        : { icon: 'play' as const, label: 'resume' as const, onClick: () => onStart() };
+
   return (
     <ToolPage>
       <header className="tool-header">
-        {isComplete && <div className="tool-banner" role="status">{t(lang, 'timeUp')}</div>}
+        {isComplete && <h1 className="tool-alert" role="status">{t(lang, 'timeUp')}</h1>}
       </header>
 
-      <div className="tool-stage">
+      <FlipStage
+        text={formatDuration(isEditing ? editorSeconds * 1000 : remainingMillis)}
+        theme={theme}
+        renderGroup={isEditing
+          ? (card, i) => <AdjustableCard onAdjust={(delta) => adjust(i, delta)}>{card}</AdjustableCard>
+          : undefined}
+      >
         {isEditing ? (
-          <FlipDurationDisplay
-            text={formatDuration(editorSeconds * 1000)}
-            theme={theme}
-            renderGroup={(card, i) => <AdjustableCard onAdjust={(delta) => adjust(i, delta)}>{card}</AdjustableCard>}
+          <TickRuler
+            value={editorSeconds / 3600}
+            labels={MINUTE_LABELS}
+            input={{
+              label: t(lang, 'timer'),
+              value: Math.min(60, Math.round(editorSeconds / 60)),
+              valueText: formatMinutes(lang, Math.round(editorSeconds / 60)),
+              step: 1,
+              min: 1,
+              onChange: (minutes) => setEditorSeconds(minutes * 60),
+            }}
           />
         ) : (
-          <FlipDurationDisplay text={formatDuration(remainingMillis, durationMillis >= 3600_000)} theme={theme} />
+          <TickRuler
+            value={remainingMillis / durationMillis}
+            labels={[{ at: 0, text: '0' }, { at: 1, text: formatDuration(durationMillis, false) }]}
+          />
         )}
-      </div>
+      </FlipStage>
 
-      <div className="tool-controls">
-        {isEditing ? (
-          <PrimaryButton icon="play" disabled={editorSeconds === 0} onClick={() => { stopChime(); onStart(editorSeconds * 1000); }}>
-            {t(lang, 'start')}
-          </PrimaryButton>
-        ) : isComplete ? (
-          <PrimaryButton icon="play" onClick={restart}>{t(lang, 'restart')}</PrimaryButton>
-        ) : isRunning ? (
-          <PrimaryButton icon="pause" onClick={onPause}>{t(lang, 'pause')}</PrimaryButton>
-        ) : (
-          <PrimaryButton icon="play" onClick={() => onStart()}>{t(lang, 'resume')}</PrimaryButton>
-        )}
-        <IconButton icon="reset" label={t(lang, 'reset')} onClick={reset} />
-      </div>
-
-      {/* Always takes up its row so the cards don't jump when it hides. */}
-      <div className="tool-chips" style={{ visibility: isEditing ? 'visible' : 'hidden' }}>
-        {PRESET_MINUTES.map((m) => (
-          <Chip key={m} selected={editorSeconds === m * 60} onClick={() => setEditorSeconds(m * 60)}>
-            {formatMinutes(lang, m)}
-          </Chip>
-        ))}
-      </div>
+      <Controls
+        icon={main.icon}
+        label={t(lang, main.label)}
+        onClick={main.onClick}
+        disabled={isEditing && editorSeconds === 0}
+        right={isEditing ? undefined : { label: t(lang, 'reset'), onClick: reset }}
+      />
 
       {showGuide && <TimerGuide lang={lang} onDismiss={dismissGuide} />}
     </ToolPage>

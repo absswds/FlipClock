@@ -1,11 +1,10 @@
-import type { ReactNode } from 'react';
 import { allThemes } from '../logic/themes';
 import type { ClockTheme } from '../logic/themes';
 import type { UserSettings, TimeFormat } from '../logic/buildState';
 import { resolveTimezone } from '../hooks/useSettings';
 import type { Lang } from '../logic/i18n';
 import { t, supportedLangs, resolveLang } from '../logic/i18n';
-import { Chip, Icon } from './ToolKit';
+import { Icon, Segmented } from './ToolKit';
 
 interface SettingsScreenProps {
   settings: UserSettings;
@@ -35,12 +34,14 @@ export default function SettingsScreen({
   onSetSignatureFontSize,
 }: SettingsScreenProps) {
   const lang: Lang = resolveLang(settings.language);
-  const timezone = resolveTimezone(settings);
+  const zones = getTimezoneOptions();
+  // Keep a saved zone selectable even if this browser doesn't list it.
+  const timezones = settings.timezone === 'auto' || zones.includes(settings.timezone) ? zones : [settings.timezone, ...zones];
 
   const themeDisplayName = (theme: ClockTheme): string => {
-    if (lang === 'en') return theme.displayNameEn;
+    if (lang === 'zh') return theme.displayName;
     if (lang === 'ja') return theme.displayNameJa;
-    return theme.displayName;
+    return theme.displayNameEn;
   };
 
   return (
@@ -65,94 +66,74 @@ export default function SettingsScreen({
           </a>
         </header>
 
-        <Section title={t(lang, 'theme')}>
-          <div className="settings-row">
-            {allThemes.map((theme) => (
-              <ThemeSwatch
-                key={theme.id}
-                theme={theme}
-                selected={settings.themeId === theme.id}
-                label={themeDisplayName(theme)}
-                onClick={() => onSetThemeId(theme.id)}
-              />
-            ))}
-          </div>
-        </Section>
-
-        <Section title={t(lang, 'timeFormat')}>
-          <div className="settings-row">
-            <Chip selected={settings.timeFormat === 'H24'} onClick={() => onSetTimeFormat('H24')}>{t(lang, 'h24')}</Chip>
-            <Chip selected={settings.timeFormat === 'H12'} onClick={() => onSetTimeFormat('H12')}>{t(lang, 'h12')}</Chip>
-          </div>
-        </Section>
-
-        <section className="settings-section">
-          <SwitchRow label={t(lang, 'showSeconds')} checked={settings.showSeconds} onChange={onSetShowSeconds} />
-          <SwitchRow label={t(lang, 'showSignature')} checked={settings.showSignature} onChange={onSetShowSignature} />
+        <section className="settings-themes" aria-label={t(lang, 'theme')}>
+          {allThemes.map((theme) => (
+            <ThemeSwatch
+              key={theme.id}
+              theme={theme}
+              selected={settings.themeId === theme.id}
+              label={themeDisplayName(theme)}
+              onClick={() => onSetThemeId(theme.id)}
+            />
+          ))}
         </section>
 
-        <Section title={t(lang, 'signature')}>
-          <input
-            type="text"
-            className="settings-input"
-            aria-label={t(lang, 'signature')}
-            value={settings.signature}
-            onChange={(e) => onSetSignature(e.target.value)}
-            placeholder={t(lang, 'signaturePlaceholder')}
-          />
-        </Section>
-
-        <Section title={t(lang, 'fontSize')}>
+        <section className="settings-group">
+          <div className="settings-row">
+            {t(lang, 'timeFormat')}
+            <Segmented
+              label={t(lang, 'timeFormat')}
+              value={settings.timeFormat}
+              onChange={onSetTimeFormat}
+              options={[{ value: 'H24', label: t(lang, 'h24') }, { value: 'H12', label: t(lang, 'h12') }]}
+            />
+          </div>
+          <SwitchRow label={t(lang, 'showSeconds')} checked={settings.showSeconds} onChange={onSetShowSeconds} />
           <RangeField label={t(lang, 'dateFontSize')} value={settings.dateFontSize} min={14} max={40} onChange={onSetDateFontSize} />
+        </section>
+
+        <section className="settings-group">
+          <SwitchRow label={t(lang, 'showSignature')} checked={settings.showSignature} onChange={onSetShowSignature} />
+          <label className="settings-row">
+            {t(lang, 'signature')}
+            <input
+              type="text"
+              value={settings.signature}
+              onChange={(e) => onSetSignature(e.target.value)}
+              placeholder={t(lang, 'signaturePlaceholder')}
+            />
+          </label>
           <RangeField label={t(lang, 'signatureFontSize')} value={settings.signatureFontSize} min={10} max={28} onChange={onSetSignatureFontSize} />
-        </Section>
+        </section>
 
-        <Section title={t(lang, 'language')}>
-          <div className="settings-row">
-            <Chip selected={settings.language === 'auto'} onClick={() => onSetLanguage('auto')}>Auto</Chip>
-            {supportedLangs.map((l) => (
-              <Chip key={l.id} selected={settings.language === l.id} onClick={() => onSetLanguage(l.id)}>{l.native}</Chip>
-            ))}
-          </div>
-        </Section>
-
-        <Section title={t(lang, 'timezone')}>
-          <div className="settings-row">
-            <Chip selected={settings.timezone === 'auto'} onClick={() => onSetTimezone('auto')}>Auto</Chip>
-            <span className="settings-hint">{t(lang, 'detected')}: {timezone}</span>
-          </div>
-          <input
-            className="settings-input"
-            aria-label="Timezone"
-            list="timezone-options"
-            type="text"
-            value={settings.timezone === 'auto' ? '' : settings.timezone}
-            onChange={(e) => onSetTimezone(e.target.value)}
-            placeholder={timezone}
-          />
-          <datalist id="timezone-options">
-            {getTimezoneOptions().map((zone) => (
-              <option key={zone} value={zone} />
-            ))}
-          </datalist>
-        </Section>
+        <section className="settings-group">
+          <label className="settings-row">
+            {t(lang, 'language')}
+            <select value={settings.language} onChange={(e) => onSetLanguage(e.target.value)}>
+              <option value="auto">Auto</option>
+              {supportedLangs.map((l) => <option key={l.id} value={l.id}>{l.native}</option>)}
+            </select>
+          </label>
+          <label className="settings-row">
+            {t(lang, 'timezone')}
+            <select
+              aria-label="Timezone"
+              value={settings.timezone}
+              onChange={(e) => onSetTimezone(e.target.value)}
+            >
+              <option value="auto">Auto ({resolveTimezone({ ...settings, timezone: 'auto' })})</option>
+              {timezones.map((zone) => <option key={zone} value={zone}>{zone}</option>)}
+            </select>
+          </label>
+        </section>
       </div>
     </div>
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="settings-section">
-      <h2>{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 function SwitchRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="settings-switch">
+    <label className="settings-row settings-switch">
       {label}
       <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>
@@ -163,7 +144,7 @@ function RangeField({ label, value, min, max, onChange }: {
   label: string; value: number; min: number; max: number; onChange: (v: number) => void;
 }) {
   return (
-    <label className="settings-range">
+    <label className="settings-row settings-range">
       <span>{label}</span>
       <span>{value}px</span>
       <input
@@ -178,7 +159,7 @@ function RangeField({ label, value, min, max, onChange }: {
   );
 }
 
-/** A tiny flip card in the theme's own colours. Port of ThemeSwatch in SettingsScreen.kt. */
+/** A tiny flip clock in the theme's own colours. */
 function ThemeSwatch({ theme, selected, label, onClick }: {
   theme: ClockTheme; selected: boolean; label: string; onClick: () => void;
 }) {
@@ -189,12 +170,14 @@ function ThemeSwatch({ theme, selected, label, onClick }: {
         aria-label={label}
         aria-pressed={selected}
         onClick={onClick}
-        style={{ background: theme.background, color: theme.digit, borderColor: selected ? undefined : theme.cardEdge }}
+        style={{ background: theme.background, color: theme.digit, borderColor: theme.cardEdge }}
       >
-        <span style={{ background: `linear-gradient(180deg, ${theme.cardTop}, ${theme.cardBottom})`, borderColor: theme.cardEdge }}>
-          8
-          <i style={{ background: theme.id === 'classic_black' ? theme.background : theme.hinge }} />
-        </span>
+        {['10', '08'].map((digits) => (
+          <span key={digits} style={{ background: `linear-gradient(180deg, ${theme.cardTop}, ${theme.cardBottom})`, borderColor: theme.cardEdge }}>
+            {digits}
+            <i style={{ background: theme.id === 'classic_black' ? theme.background : theme.hinge }} />
+          </span>
+        ))}
       </button>
       <span aria-hidden="true">{label}</span>
     </div>

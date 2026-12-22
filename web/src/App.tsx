@@ -96,6 +96,7 @@ export default function App({ page, onNavigate }: AppProps) {
             theme={theme}
             target={countdown.target}
             remaining={countdown.remaining}
+            now={countdown.now}
             targets={countdown.targets}
             onSetTarget={countdown.setTarget}
             onDeleteTarget={countdown.deleteTarget}
@@ -133,7 +134,7 @@ export default function App({ page, onNavigate }: AppProps) {
 
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     // Dragging a slider, selecting text or scrolling the nav bar is not a page swipe.
-    const ignored = e.target instanceof Element && e.target.closest('input, .nav-bar');
+    const ignored = e.target instanceof Element && e.target.closest('input, select, .nav-bar');
     pointerRef.current = ignored ? null : { x: e.clientX, y: e.clientY };
   }, []);
 
@@ -168,9 +169,9 @@ export default function App({ page, onNavigate }: AppProps) {
         '--border': colors.border,
         '--text': colors.textPrimary,
         '--text-soft': colors.textSecondary,
-        '--accent-text': colors.accentText,
+        '--background': theme.background,
+        '--mark': colors.mark,
         '--nav-background': colors.navBackground,
-        '--nav-active': colors.navActive,
         colorScheme: colors.isLight ? 'light' : 'dark',
         width: '100vw',
         height: '100dvh',
@@ -183,7 +184,7 @@ export default function App({ page, onNavigate }: AppProps) {
         flexDirection: 'column',
       } as CSSProperties}
     >
-      <div className="ambient-glow" aria-hidden="true" />
+      {page === 'clock' && <div className="ambient-glow" aria-hidden="true" />}
       <div key={page} className="page-surface" style={{ flex: 1, overflow: 'hidden', position: 'relative', paddingBottom: page === 'clock' ? 120 : 0 }}>
         {renderPage()}
       </div>

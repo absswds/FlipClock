@@ -32,6 +32,13 @@ describe('buildState', () => {
     expect(state.amPm).toBeNull();
   });
 
+  it('gives digits in Arabic too', () => {
+    const state = buildState(makeShanghaiDate('2026-07-01T14:08:35'), makeSettings({ language: 'ar' }));
+
+    expect(state.hourDigits).toEqual([1, 4]);
+    expect(state.secondDigits).toEqual([3, 5]);
+  });
+
   it('handles 12h AM (0->12)', () => {
     // 0:05:30 = 12:05:30 AM
     const d = makeShanghaiDate('2026-07-01T00:05:30');
