@@ -37,9 +37,9 @@ fun clockLook(context: Context, themeId: String, isDark: Boolean): ClockLook {
     return ClockLook(
         clock = clock,
         colors = when (clock.id) {
-            "classic_black" -> ClassicBlackColors
+            "paper_desk" -> PaperDeskColors
             "pure_black" -> PureBlackColors
-            else -> PaperDeskColors
+            else -> ClassicBlackColors
         },
     )
 }

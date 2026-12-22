@@ -116,6 +116,23 @@ class TimerCenterTest {
     }
 
     @Test
+    fun onlyARunningFocusSessionIsFocusing() {
+        val center = center()
+        assertFalse(center.state.value.isFocusing)
+        center.togglePomodoro()
+        assertTrue(center.state.value.isFocusing)
+        center.togglePomodoro()
+        assertFalse("paused", center.state.value.isFocusing)
+
+        center.togglePomodoro()
+        now += PomodoroSettings().focusMinutes * MINUTE
+        center.tick()
+        center.togglePomodoro()
+        assertTrue(center.state.value.pomodoro.timer.isRunning)
+        assertFalse("on a break", center.state.value.isFocusing)
+    }
+
+    @Test
     fun skippingIsSilent() {
         val center = center()
         center.skipPomodoro()

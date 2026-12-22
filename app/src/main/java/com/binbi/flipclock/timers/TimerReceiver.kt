@@ -22,7 +22,10 @@ class TimerReceiver : BroadcastReceiver() {
             STOPWATCH_TOGGLE -> timers.toggleStopwatch()
             STOPWATCH_LAP -> timers.lapStopwatch()
             // A restart clears all alarms.
-            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> app.notifier.onChanged(timers.state.value)
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                app.notifier.onChanged(timers.state.value)
+                app.doNotDisturb.followAfterRestart(timers.state.value)
+            }
         }
         timers.tick()
     }

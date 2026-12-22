@@ -88,7 +88,9 @@ import kotlin.math.roundToInt
 data class ToolSize(val width: Dp, val height: Dp) {
     /** A phone on its side. */
     val isShort: Boolean get() = height < 480.dp
-    val isWide: Boolean get() = width >= 680.dp || (isShort && width >= 520.dp)
+    /** Height is scarce and width is not, so the buttons go beside the cards. */
+    val isSideBySide: Boolean get() = isShort && width >= 520.dp
+    val isWide: Boolean get() = width >= 680.dp || isSideBySide
 }
 
 /** Centres its content, and scrolls when it doesn't fit. */
@@ -108,12 +110,44 @@ fun ToolSurface(
                 .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = if (size.isShort) 8.dp else bottomSpace),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(
-                if (size.isShort) 8.dp else 32.dp,
+                if (size.isShort) 8.dp else if (size.height < 560.dp) 16.dp else 32.dp,
                 Alignment.CenterVertically,
             ),
         ) {
             content(size)
         }
+    }
+}
+
+/** The cards with the buttons below them, or beside them on a phone's side. [end] is for the latter only. */
+@Composable
+fun ToolBody(
+    size: ToolSize,
+    stage: @Composable () -> Unit,
+    controls: @Composable () -> Unit,
+    header: @Composable () -> Unit = {},
+    end: @Composable () -> Unit = {},
+) {
+    if (size.isSideBySide) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (size.width < 640.dp) 20.dp else 36.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f, fill = false),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                header()
+                stage()
+            }
+            controls()
+            end()
+        }
+    } else {
+        header()
+        stage()
+        controls()
     }
 }
 
@@ -299,7 +333,7 @@ fun Controls(
         label = "corner",
     )
 
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (size.isShort) 16.dp else 28.dp)) {
+    val buttons = @Composable {
         SideButton(left)
         FilledIconButton(
             onClick = {
@@ -323,6 +357,12 @@ fun Controls(
             }
         }
         SideButton(right)
+    }
+    val gap = Arrangement.spacedBy(if (size.isShort) 16.dp else 28.dp)
+    if (size.isSideBySide) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = gap) { buttons() }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) { buttons() }
     }
 }
 

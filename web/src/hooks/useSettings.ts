@@ -10,7 +10,7 @@ function defaultSettings(): UserSettings {
     showSeconds: true,
     showSignature: true,
     signature: '',
-    themeId: 'paper_desk',
+    themeId: 'classic_black',
     themeCustomized: false,
     language: 'auto',
     timezone: 'auto',
@@ -28,9 +28,9 @@ function loadSettings(): UserSettings {
     if (LEGACY_DEFAULT_SIGNATURES.has(settings.signature)) {
       settings.signature = '';
     }
-    if (settings.themeId === 'classic_black' && settings.themeCustomized !== true) {
-      settings.themeId = 'paper_desk';
-      settings.themeCustomized = false;
+    // The default used to be Paper Desk, and it was saved along with any other setting.
+    if (settings.themeId === 'paper_desk' && settings.themeCustomized !== true) {
+      settings.themeId = 'classic_black';
     }
     return settings;
   } catch {

@@ -132,7 +132,7 @@ fun FlipClockApp(requested: AppDestination? = null, onRequestHandled: () -> Unit
         factory = viewModelFactory { initializer { CountdownViewModel(app.productivity) } },
     )
     val pomodoroViewModel: PomodoroViewModel = viewModel(
-        factory = viewModelFactory { initializer { PomodoroViewModel(app.timers, app.productivity) } },
+        factory = viewModelFactory { initializer { PomodoroViewModel(app.timers, app.productivity, app.doNotDisturb) } },
     )
 
     val lifecycleOwner = LocalLifecycleOwner.current

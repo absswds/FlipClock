@@ -8,7 +8,7 @@ data class UserSettings(
     val showSeconds: Boolean = true,
     val showSignature: Boolean = true,
     val signature: String = "",
-    val themeId: String = "paper_desk",
+    val themeId: String = "classic_black",
     val language: String = "auto",
     val timezone: String = "auto",
     val dateFontSize: Int = 20,

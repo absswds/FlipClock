@@ -245,7 +245,7 @@ fun SettingsScreen(
 }
 
 /** Not every device has every settings page, or a browser. */
-private fun Context.open(intent: Intent) {
+internal fun Context.open(intent: Intent) {
     try {
         startActivity(intent)
     } catch (_: ActivityNotFoundException) {

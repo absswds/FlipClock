@@ -68,13 +68,14 @@ build.bat
 - Editable timer — drag the ruler, or tap or swipe the cards to adjust hours, minutes, seconds
 - Countdown with preset targets (New Year, Christmas, etc.) and custom entries
 - Delete any countdown target (presets or custom) with confirmation
-- Three theme presets: Paper Desk, Classic Black, Pure Black
+- Three theme presets: Classic Black (default), Paper Desk, Pure Black
 - 10 interface languages: 中文, English, 日本語, 한국어, Français, Deutsch, Español, Português, Русский, العربية
 - Manual time-zone override for the main clock
 - Language-aware default signature
 - Completion chime for timer, countdown, and Pomodoro
 - On Android, native Material 3 with system features:
   - Timer, focus and stopwatch keep going in the background, with notification controls and an alert when time is up
+  - Do Not Disturb while a focus session runs, if you want it (Android 10+)
   - Home screen widgets, a screen saver, a Quick Settings tile, app shortcuts, and themed icons
   - Wallpaper colors as a fourth theme (Android 12+)
   - "Set a timer for five minutes" from the assistant or other apps

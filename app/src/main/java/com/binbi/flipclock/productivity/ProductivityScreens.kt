@@ -1,5 +1,7 @@
 package com.binbi.flipclock.productivity
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -34,24 +36,35 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.MoreTime
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -61,6 +74,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.binbi.flipclock.core.settings.AppLanguage
 import com.binbi.flipclock.core.settings.labelFor
+import com.binbi.flipclock.settings.open
+import com.binbi.flipclock.timers.DoNotDisturb
 import com.binbi.flipclock.ui.theme.ClockTheme
 
 private const val MINUTE = 60_000L
@@ -70,7 +85,13 @@ private val TimerLabels = listOf(1, 5, 10, 15, 20, 30, 45, 60).map { RulerLabel(
 private val StopwatchLabels = (0..60 step 10).map { RulerLabel(it / 60f, "$it") }
 private val FocusLabels = listOf(5, 15, 25, 30, 45, 60).map { RulerLabel(it / 60f, "$it") }
 
-private val ToolSize.stageHeight: Dp get() = height * if (isShort) 0.36f else 0.42f
+private val ToolSize.stageHeight: Dp
+    get() = when {
+        // What the header and the ruler leave.
+        isSideBySide -> maxOf(height - 160.dp, height * 0.36f)
+        isShort -> height * 0.36f
+        else -> height * 0.42f
+    }
 
 @Composable
 fun TimerScreen(
@@ -87,65 +108,73 @@ fun TimerScreen(
     val isEditing = !timer.isRunning && !timer.isComplete && timer.remainingMillis == timer.durationMillis
 
     ToolSurface(modifier) { size ->
-        ToolHeader(size, if (timer.isComplete) HeaderText(labelFor(language, "time_up"), isAlert = true) else null)
-
         val editorMillis = state.editor.toMillis()
-        FlipStage(
-            text = formatDuration(if (isEditing) editorMillis else timer.remainingMillis, showHours = true),
-            theme = theme,
-            stageHeight = size.stageHeight,
-            modifier = if (timer.isComplete) Modifier.pulsing() else Modifier,
-            cardModifier = { index ->
-                if (isEditing) Modifier.adjustable(TimerSegment.entries[index], viewModel::adjustEditor) else Modifier
-            },
-        ) {
-            if (isEditing) {
-                TickRuler(
-                    value = editorMillis / (60f * MINUTE),
-                    labels = TimerLabels,
-                    input = RulerInput(
-                        label = labelFor(language, "timer"),
-                        value = (editorMillis / MINUTE).toInt(),
-                        step = 1,
-                        min = 1,
-                        onChange = viewModel::setEditorMinutes,
-                    ),
-                )
-            } else {
-                RemainingRuler(timer, formatDuration(timer.durationMillis, timer.durationMillis >= 60 * MINUTE))
-            }
-        }
 
-        Controls(
-            icon = when {
-                timer.isComplete -> Icons.Rounded.Replay
-                timer.isRunning -> Icons.Rounded.Pause
-                else -> Icons.Rounded.PlayArrow
-            },
-            label = labelFor(
-                language,
-                if (isEditing) "start" else if (timer.isComplete) "restart" else if (timer.isRunning) "pause" else "resume",
-            ),
-            isRunning = timer.isRunning,
+        ToolBody(
             size = size,
-            onClick = {
-                when {
-                    timer.isRunning -> viewModel.pause()
-                    isEditing -> viewModel.start()
-                    timer.isComplete -> viewModel.restart()
-                    else -> viewModel.resume()
+            header = {
+                ToolHeader(size, if (timer.isComplete) HeaderText(labelFor(language, "time_up"), isAlert = true) else null)
+            },
+            stage = {
+                FlipStage(
+                    text = formatDuration(if (isEditing) editorMillis else timer.remainingMillis, showHours = true),
+                    theme = theme,
+                    stageHeight = size.stageHeight,
+                    modifier = if (timer.isComplete) Modifier.pulsing() else Modifier,
+                    cardModifier = { index ->
+                        if (isEditing) Modifier.adjustable(TimerSegment.entries[index], viewModel::adjustEditor) else Modifier
+                    },
+                ) {
+                    if (isEditing) {
+                        TickRuler(
+                            value = editorMillis / (60f * MINUTE),
+                            labels = TimerLabels,
+                            input = RulerInput(
+                                label = labelFor(language, "timer"),
+                                value = (editorMillis / MINUTE).toInt(),
+                                step = 1,
+                                min = 1,
+                                onChange = viewModel::setEditorMinutes,
+                            ),
+                        )
+                    } else {
+                        RemainingRuler(timer, formatDuration(timer.durationMillis, timer.durationMillis >= 60 * MINUTE))
+                    }
                 }
-                if (!timer.isRunning) onStarted()
             },
-            enabled = !isEditing || editorMillis > 0,
-            left = if (isEditing) {
-                null
-            } else {
-                // Next to "restart", the same arrow would be a riddle.
-                val icon = if (timer.isComplete) Icons.Rounded.Close else Icons.Rounded.Replay
-                SideAction(icon, labelFor(language, "reset"), onClick = viewModel::reset)
+            controls = {
+                Controls(
+                    icon = when {
+                        timer.isComplete -> Icons.Rounded.Replay
+                        timer.isRunning -> Icons.Rounded.Pause
+                        else -> Icons.Rounded.PlayArrow
+                    },
+                    label = labelFor(
+                        language,
+                        if (isEditing) "start" else if (timer.isComplete) "restart" else if (timer.isRunning) "pause" else "resume",
+                    ),
+                    isRunning = timer.isRunning,
+                    size = size,
+                    onClick = {
+                        when {
+                            timer.isRunning -> viewModel.pause()
+                            isEditing -> viewModel.start()
+                            timer.isComplete -> viewModel.restart()
+                            else -> viewModel.resume()
+                        }
+                        if (!timer.isRunning) onStarted()
+                    },
+                    enabled = !isEditing || editorMillis > 0,
+                    left = if (isEditing) {
+                        null
+                    } else {
+                        // Next to "restart", the same arrow would be a riddle.
+                        val icon = if (timer.isComplete) Icons.Rounded.Close else Icons.Rounded.Replay
+                        SideAction(icon, labelFor(language, "reset"), onClick = viewModel::reset)
+                    },
+                    right = if (isEditing) null else SideAction(Icons.Rounded.MoreTime, labelFor(language, "add_minute"), onClick = viewModel::addMinute),
+                )
             },
-            right = if (isEditing) null else SideAction(Icons.Rounded.MoreTime, labelFor(language, "add_minute"), onClick = viewModel::addMinute),
         )
     }
 }
@@ -162,43 +191,48 @@ fun StopwatchScreen(
     val laps = stopwatch.lapsMillis
 
     ToolSurface(modifier) { size ->
-        val main = @Composable {
-            FlipStage(formatLap(elapsed), theme, size.stageHeight) {
-                // The hand sweeps once a minute; laps taken during this minute leave a notch.
-                TickRuler(
-                    value = (elapsed % MINUTE) / MINUTE.toFloat(),
-                    labels = StopwatchLabels,
-                    notches = laps.filter { it / MINUTE == elapsed / MINUTE }.map { (it % MINUTE) / MINUTE.toFloat() },
-                )
-            }
-            Controls(
-                icon = if (stopwatch.isRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                label = labelFor(language, if (stopwatch.isRunning) "pause" else if (elapsed > 0) "resume" else "start"),
-                isRunning = stopwatch.isRunning,
+        val body = @Composable {
+            ToolBody(
                 size = size,
-                onClick = viewModel::startOrPause,
-                left = if (elapsed == 0L) null else SideAction(Icons.Rounded.Replay, labelFor(language, "reset"), onClick = viewModel::reset),
-                right = if (!stopwatch.isRunning) null else SideAction(Icons.Rounded.Flag, labelFor(language, "lap"), onClick = viewModel::lap),
+                stage = {
+                    FlipStage(formatLap(elapsed), theme, size.stageHeight) {
+                        // The hand sweeps once a minute; laps taken during this minute leave a notch.
+                        TickRuler(
+                            value = (elapsed % MINUTE) / MINUTE.toFloat(),
+                            labels = StopwatchLabels,
+                            notches = laps.filter { it / MINUTE == elapsed / MINUTE }.map { (it % MINUTE) / MINUTE.toFloat() },
+                        )
+                    }
+                },
+                controls = {
+                    Controls(
+                        icon = if (stopwatch.isRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        label = labelFor(language, if (stopwatch.isRunning) "pause" else if (elapsed > 0) "resume" else "start"),
+                        isRunning = stopwatch.isRunning,
+                        size = size,
+                        onClick = viewModel::startOrPause,
+                        left = if (elapsed == 0L) null else SideAction(Icons.Rounded.Replay, labelFor(language, "reset"), onClick = viewModel::reset),
+                        right = if (!stopwatch.isRunning) null else SideAction(Icons.Rounded.Flag, labelFor(language, "lap"), onClick = viewModel::lap),
+                    )
+                },
+                end = {
+                    if (laps.isNotEmpty()) {
+                        val width = (size.width * 0.28f).coerceIn(160.dp, 240.dp)
+                        LapList(laps, language, Modifier.width(width).height(size.height * 0.7f), showSplit = width >= 200.dp)
+                    }
+                },
             )
         }
 
-        if (size.isShort && size.isWide && laps.isNotEmpty()) {
-            // No room below on a phone's side.
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) { main() }
-                LapList(laps, language, Modifier.width(240.dp).height(size.height * 0.7f))
-            }
+        if (size.isSideBySide) {
+            body()
         } else {
             Column(
                 modifier = Modifier.animateContentSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(if (size.isShort) 8.dp else 32.dp),
             ) {
-                main()
+                body()
                 if (laps.isNotEmpty()) {
                     LapList(laps, language, Modifier.widthIn(max = 400.dp).fillMaxWidth().height(152.dp))
                 }
@@ -209,7 +243,7 @@ fun StopwatchScreen(
 
 /** Lap number, split and total, newest first like [StopwatchState.lapsMillis]. */
 @Composable
-private fun LapList(laps: List<Long>, language: AppLanguage, modifier: Modifier) {
+private fun LapList(laps: List<Long>, language: AppLanguage, modifier: Modifier, showSplit: Boolean = true) {
     val style = MaterialTheme.typography.bodyLarge.copy(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontFeatureSettings = "tnum",
@@ -222,7 +256,9 @@ private fun LapList(laps: List<Long>, language: AppLanguage, modifier: Modifier)
             Column(Modifier.animateItem()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 9.dp)) {
                     Text("${labelFor(language, "lap")} ${laps.size - index}", Modifier.weight(1f).alignByBaseline(), style = style)
-                    Text("+${formatLap(lap - (laps.getOrNull(index + 1) ?: 0L))}", Modifier.alignByBaseline(), style = style)
+                    if (showSplit) {
+                        Text("+${formatLap(lap - (laps.getOrNull(index + 1) ?: 0L))}", Modifier.alignByBaseline(), style = style)
+                    }
                     Text(
                         formatLap(lap),
                         Modifier.weight(1f).alignByBaseline(),
@@ -253,52 +289,108 @@ fun PomodoroScreen(
     val minutes = (timer.durationMillis / MINUTE).toInt()
 
     ToolSurface(modifier) { size ->
-        ToolHeader(
-            size,
-            if (state.showCompletionAlert) {
-                // The mode has already moved on: now in focus means a break just ended.
-                HeaderText(labelFor(language, if (isFocus) "break_done" else "focus_done"), isAlert = true, onClick = viewModel::dismissAlert)
-            } else {
-                when (state.mode) {
-                    // The name of the page says it already.
-                    PomodoroMode.FOCUS -> null
-                    PomodoroMode.SHORT_BREAK -> HeaderText(labelFor(language, "short_break"))
-                    PomodoroMode.LONG_BREAK -> HeaderText(labelFor(language, "long_break"))
+        ToolBody(
+            size = size,
+            header = {
+                ToolHeader(
+                    size,
+                    if (state.showCompletionAlert) {
+                        // The mode has already moved on: now in focus means a break just ended.
+                        HeaderText(labelFor(language, if (isFocus) "break_done" else "focus_done"), isAlert = true, onClick = viewModel::dismissAlert)
+                    } else {
+                        when (state.mode) {
+                            // The name of the page says it already.
+                            PomodoroMode.FOCUS -> null
+                            PomodoroMode.SHORT_BREAK -> HeaderText(labelFor(language, "short_break"))
+                            PomodoroMode.LONG_BREAK -> HeaderText(labelFor(language, "long_break"))
+                        }
+                    },
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        SessionMarks(state, "${state.completedFocusSessions} ${labelFor(language, "focus")}")
+                        // On a phone's side there is no room below the buttons, nor for a third line here.
+                        if (size.isShort && isFocus && !state.showCompletionAlert) DoNotDisturbChip(viewModel, language)
+                    }
                 }
             },
-        ) {
-            SessionMarks(state, "${state.completedFocusSessions} ${labelFor(language, "focus")}")
-        }
-
-        FlipStage(formatDuration(timer.remainingMillis, showHours = false), theme, size.stageHeight) {
-            if (isEditing) {
-                TickRuler(
-                    value = minutes / 60f,
-                    labels = FocusLabels,
-                    input = RulerInput(
-                        label = labelFor(language, "focus"),
-                        value = minutes,
-                        step = 5,
-                        min = 5,
-                        onChange = viewModel::setFocusMinutes,
-                    ),
-                )
-            } else {
-                RemainingRuler(timer, "$minutes")
-            }
-        }
-
-        Controls(
-            icon = if (timer.isRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-            label = labelFor(language, if (timer.isRunning) "pause" else if (isPaused) "resume" else "start"),
-            isRunning = timer.isRunning,
-            size = size,
-            onClick = {
-                viewModel.startOrPause()
-                if (!timer.isRunning) onStarted()
+            stage = {
+                FlipStage(formatDuration(timer.remainingMillis, showHours = false), theme, size.stageHeight) {
+                    if (isEditing) {
+                        TickRuler(
+                            value = minutes / 60f,
+                            labels = FocusLabels,
+                            input = RulerInput(
+                                label = labelFor(language, "focus"),
+                                value = minutes,
+                                step = 5,
+                                min = 5,
+                                onChange = viewModel::setFocusMinutes,
+                            ),
+                        )
+                    } else {
+                        RemainingRuler(timer, "$minutes")
+                    }
+                }
             },
-            left = SideAction(Icons.Rounded.Replay, labelFor(language, "reset"), onClick = viewModel::reset),
-            right = SideAction(Icons.Rounded.SkipNext, labelFor(language, "skip"), onClick = viewModel::skip),
+            controls = {
+                Controls(
+                    icon = if (timer.isRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    label = labelFor(language, if (timer.isRunning) "pause" else if (isPaused) "resume" else "start"),
+                    isRunning = timer.isRunning,
+                    size = size,
+                    onClick = {
+                        viewModel.startOrPause()
+                        if (!timer.isRunning) onStarted()
+                    },
+                    left = SideAction(Icons.Rounded.Replay, labelFor(language, "reset"), onClick = viewModel::reset),
+                    right = SideAction(Icons.Rounded.SkipNext, labelFor(language, "skip"), onClick = viewModel::skip),
+                )
+            },
+        )
+
+        if (!size.isShort) DoNotDisturbChip(viewModel, language)
+    }
+}
+
+/** Whether the phone goes quiet during focus. */
+@Composable
+private fun DoNotDisturbChip(viewModel: PomodoroViewModel, language: AppLanguage) {
+    if (!DoNotDisturb.isSupported) return
+    val isOn by viewModel.isDoNotDisturbOn.collectAsState()
+    var isAsking by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    FilterChip(
+        selected = isOn,
+        onClick = { if (isOn || viewModel.canUseDoNotDisturb) viewModel.setDoNotDisturb(!isOn) else isAsking = true },
+        label = { Text(labelFor(language, "dnd")) },
+        leadingIcon = {
+            Icon(
+                if (isOn) Icons.Rounded.DoNotDisturbOn else Icons.Outlined.DoNotDisturbOn,
+                contentDescription = null,
+                modifier = Modifier.size(FilterChipDefaults.IconSize),
+            )
+        },
+        shape = CircleShape,
+    )
+
+    if (isAsking) {
+        AlertDialog(
+            onDismissRequest = { isAsking = false },
+            icon = { Icon(Icons.Outlined.DoNotDisturbOn, contentDescription = null) },
+            title = { Text(labelFor(language, "dnd_title")) },
+            text = { Text(labelFor(language, "dnd_access")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    isAsking = false
+                    // Takes effect as soon as the user comes back with the access.
+                    viewModel.setDoNotDisturb(true)
+                    context.open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                }) { Text(labelFor(language, "settings")) }
+            },
+            dismissButton = {
+                TextButton(onClick = { isAsking = false }) { Text(labelFor(language, "cancel")) }
+            },
         )
     }
 }

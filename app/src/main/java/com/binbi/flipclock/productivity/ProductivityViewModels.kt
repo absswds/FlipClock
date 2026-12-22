@@ -2,6 +2,7 @@ package com.binbi.flipclock.productivity
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.binbi.flipclock.timers.DoNotDisturb
 import com.binbi.flipclock.timers.TimerCenter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -159,6 +160,7 @@ class CountdownViewModel(
 class PomodoroViewModel(
     private val center: TimerCenter,
     private val repository: ProductivityRepository,
+    private val doNotDisturb: DoNotDisturb,
 ) : ViewModel() {
 
     val uiState: StateFlow<PomodoroState> = center.state.map { it.pomodoro }
@@ -169,6 +171,10 @@ class PomodoroViewModel(
             viewModelScope.launch { center.setPomodoroSettings(repository.settings.first().pomodoroSettings) }
         }
     }
+
+    val isDoNotDisturbOn: StateFlow<Boolean> = doNotDisturb.isOn
+    val canUseDoNotDisturb: Boolean get() = doNotDisturb.hasAccess
+    fun setDoNotDisturb(wanted: Boolean) = doNotDisturb.setWanted(wanted, center.state.value)
 
     fun startOrPause() = center.togglePomodoro()
     fun skip() = center.skipPomodoro()

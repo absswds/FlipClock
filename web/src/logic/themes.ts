@@ -57,13 +57,13 @@ export const PureBlack: ClockTheme = {
 };
 
 export const allThemes: ClockTheme[] = [
-  PaperDesk,
   ClassicBlack,
+  PaperDesk,
   PureBlack,
 ];
 
 export function byId(id: string): ClockTheme {
-  return allThemes.find((t) => t.id === id) ?? PaperDesk;
+  return allThemes.find((t) => t.id === id) ?? ClassicBlack;
 }
 
 /** Colours for everything around the flip cards. `mark` is the red of a clock's second hand. */

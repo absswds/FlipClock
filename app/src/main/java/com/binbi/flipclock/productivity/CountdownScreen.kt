@@ -192,7 +192,7 @@ private fun CountdownHero(
                 FlipStage(
                     text = remaining.days.toString(),
                     theme = theme,
-                    stageHeight = size.height * if (size.isWide) 0.32f else 0.28f,
+                    stageHeight = size.height * if (size.isSideBySide) 0.42f else if (size.isWide) 0.32f else 0.28f,
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Text(

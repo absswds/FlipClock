@@ -100,6 +100,6 @@ class SettingsRepository(context: Context) {
             "classic_black",
             "pure_black",
             DYNAMIC_THEME_ID -> themeId
-            else -> "paper_desk"
+            else -> "classic_black"
         }
 }

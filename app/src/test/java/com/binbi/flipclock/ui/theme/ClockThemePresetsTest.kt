@@ -8,11 +8,11 @@ import org.junit.Test
 class ClockThemePresetsTest {
 
     @Test
-    fun paperDesk_isDefaultFallback() {
+    fun classicBlack_isDefaultFallback() {
         val theme = ClockThemePresets.byId("unknown")
 
-        assertEquals("paper_desk", theme.id)
-        assertEquals(Color(0xFFF4ECDF), theme.background)
+        assertEquals("classic_black", theme.id)
+        assertEquals(Color(0xFF000000), theme.background)
     }
 
     @Test

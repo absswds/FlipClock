@@ -107,7 +107,7 @@ describe('buildState', () => {
     const d = new Date();
     const state = buildState(d, makeSettings({ themeId: 'nonexistent' }));
 
-    expect(state.theme.id).toBe('paper_desk');
+    expect(state.theme.id).toBe('classic_black');
   });
 
   it('passes signature through', () => {

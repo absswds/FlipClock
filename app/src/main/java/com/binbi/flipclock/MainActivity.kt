@@ -1,5 +1,6 @@
 package com.binbi.flipclock
 
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -57,6 +58,11 @@ class MainActivity : ComponentActivity() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
         private val Intent.destination: AppDestination?
-            get() = getStringExtra(EXTRA_DESTINATION)?.let { name -> AppDestination.entries.firstOrNull { it.name == name } }
+            get() = if (action == NotificationManager.ACTION_AUTOMATIC_ZEN_RULE) {
+                // From our rule in the Do Not Disturb settings.
+                AppDestination.Pomodoro
+            } else {
+                getStringExtra(EXTRA_DESTINATION)?.let { name -> AppDestination.entries.firstOrNull { it.name == name } }
+            }
     }
 }

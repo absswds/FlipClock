@@ -984,3 +984,48 @@
     bottom: calc(env(safe-area-inset-bottom) + 6px);
   }
 }
+
+/* There, height is scarce and width is not: the buttons go beside the cards. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .tool-column:has(> .tool-controls) {
+    --beside: 220px;
+    display: grid;
+    grid-template-columns: auto auto auto;
+    justify-content: center;
+    column-gap: 36px;
+  }
+
+  .tool-column:has(> .tool-laps) {
+    --beside: 440px;
+  }
+
+  .tool-column > .tool-header {
+    grid-column: 1;
+  }
+
+  .tool-column > .flip-stage {
+    grid-column: 1;
+    /* What the header, the ruler and the nav bar leave. */
+    --stage-height: max(100vh - 190px, 30vh);
+    width: min(100vw - var(--beside), var(--stage-height) * var(--ratio));
+  }
+
+  .tool-column > .tool-controls,
+  .tool-column > .tool-laps {
+    grid-row: 1 / span 2;
+  }
+
+  .tool-column > .tool-controls {
+    grid-column: 2;
+    width: auto;
+    grid-template-columns: auto;
+    justify-items: center;
+    gap: 12px;
+  }
+
+  .tool-column > .tool-laps {
+    grid-column: 3;
+    width: 200px;
+    height: calc(100vh - 110px);
+  }
+}

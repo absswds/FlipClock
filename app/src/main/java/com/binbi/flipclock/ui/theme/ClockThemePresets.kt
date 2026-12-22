@@ -44,13 +44,13 @@ object ClockThemePresets {
         outline = Color(0xFF25252A),
     )
 
-    val all: List<ClockTheme> = listOf(PaperDesk, ClassicBlack, PureBlack)
+    val all: List<ClockTheme> = listOf(ClassicBlack, PaperDesk, PureBlack)
 
     fun byId(id: String): ClockTheme =
         when (id) {
             "paper_desk" -> PaperDesk
             "classic_black" -> ClassicBlack
             "pure_black" -> PureBlack
-            else -> PaperDesk
+            else -> ClassicBlack
         }
 }
