@@ -677,19 +677,16 @@
 .theme-swatch button span {
   position: relative;
   width: 36%;
-  aspect-ratio: 1.12;
+  aspect-ratio: 1;
   display: grid;
   place-items: center;
-  border: 1px solid;
-  border-radius: 5px;
-  font: 900 clamp(18px, 5vw, 34px) / 1 'Inter', 'Helvetica Neue', system-ui, sans-serif;
-  letter-spacing: -0.03em;
+  border-radius: 14.3%;
+  font: 600 clamp(26px, 8vw, 64px) / 1 'Clock Digits', 'Arial Narrow', sans-serif;
 }
 
 .theme-swatch i {
   position: absolute;
-  inset: 50% 0 auto;
-  height: 1px;
+  inset: 48.5% 0;
 }
 
 .settings-group {

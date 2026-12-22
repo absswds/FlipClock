@@ -11,6 +11,6 @@ data class UserSettings(
     val themeId: String = "paper_desk",
     val language: String = "auto",
     val timezone: String = "auto",
-    val dateFontSize: Int = 28,
-    val signatureFontSize: Int = 16,
+    val dateFontSize: Int = 20,
+    val signatureFontSize: Int = 24,
 )

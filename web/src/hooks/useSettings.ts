@@ -14,8 +14,8 @@ function defaultSettings(): UserSettings {
     themeCustomized: false,
     language: 'auto',
     timezone: 'auto',
-    dateFontSize: 28,
-    signatureFontSize: 16,
+    dateFontSize: 20,
+    signatureFontSize: 24,
   };
 }
 

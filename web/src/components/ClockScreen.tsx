@@ -1,5 +1,6 @@
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback, useEffect, useLayoutEffect } from 'react';
 import type { ClockUiState } from '../logic/buildState';
+import { flipClockAspectRatio } from '../logic/formatDuration';
 import FlipClock from './FlipClock';
 
 interface ClockScreenProps {
@@ -27,93 +28,73 @@ export default function ClockScreen({ state, onLongPress }: ClockScreenProps) {
     }
   }, []);
 
-  const { theme, dateText, signature, showSignature, dateFontSize, signatureFontSize } = state;
-  const isPaperDesk = theme.id === 'paper_desk';
+  const screenRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = screenRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      setSize({ w: entry.contentRect.width, h: entry.contentRect.height });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const { theme, dateText, amPm, signature, showSignature, showSeconds, dateFontSize, signatureFontSize } = state;
+  const aspectRatio = flipClockAspectRatio(showSeconds);
+  const cardHeight = Math.min((size.w * 0.94) / aspectRatio, size.h * 0.6);
 
   return (
     <div
-      className={`clock-screen${isPaperDesk ? ' paper-clock-screen' : ''}`}
+      ref={screenRef}
+      className="clock-screen"
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerLeave={onPointerUp}
-      style={{
-        width: '100%',
-        height: '100%',
-        background: theme.background,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-        userSelect: 'none',
-        WebkitUserSelect: 'none',
-        cursor: 'pointer',
-        transition: 'background 0.4s',
-        position: 'relative',
-        padding: isPaperDesk
-          ? 'clamp(24px, 4vw, 48px) clamp(20px, 4vw, 56px) clamp(72px, 10vh, 112px)'
-          : 'clamp(8px, 2vh, 24px) 0 0',
-      }}
+      style={{ background: theme.background }}
     >
-      <div className="clock-breathe" aria-hidden="true" />
-      <div
-        className={isPaperDesk ? 'paper-date-rail' : undefined}
-        style={{
-          color: theme.date,
-          fontSize: `${dateFontSize}px`,
-          fontWeight: isPaperDesk ? 500 : 400,
-          letterSpacing: isPaperDesk ? '0.02em' : '0.05em',
-          marginBottom: isPaperDesk ? 0 : 'clamp(1rem, 4vh, 3rem)',
-          opacity: pressing ? 0.6 : 1,
-          transition: 'opacity 0.2s',
-          position: 'relative',
-          zIndex: 1,
-          alignSelf: isPaperDesk ? 'flex-start' : 'center',
-          maxWidth: isPaperDesk ? 'min(42ch, 38vw)' : 'none',
-          textAlign: isPaperDesk ? 'left' : 'center',
-          textTransform: isPaperDesk ? 'uppercase' : 'none',
-        }}
-      >
-        {dateText}
-      </div>
-
-      <div
-        className={isPaperDesk ? 'paper-clock-frame' : undefined}
-        style={{
-          flex: 1,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: '100%',
-          padding: isPaperDesk ? 'clamp(20px, 3vw, 40px) 0' : '0 2vw',
-          position: 'relative',
-          zIndex: 1,
-        }}
-      >
-        <FlipClock state={state} />
-      </div>
-
-      {showSignature && (
+      <div className="clock-block" data-pressing={pressing} style={{ width: cardHeight * aspectRatio }}>
+        {/* In line with the straight part of the cards' edges. */}
         <div
-          className={isPaperDesk ? 'paper-signature-chip' : undefined}
-          style={{
-            color: theme.signature,
-            fontSize: `${signatureFontSize}px`,
-            fontWeight: isPaperDesk ? 500 : 400,
-            letterSpacing: isPaperDesk ? '0.01em' : '0.08em',
-            marginTop: isPaperDesk ? 0 : 'clamp(0.5rem, 2vh, 2rem)',
-            marginBottom: isPaperDesk ? 0 : 'clamp(1rem, 4vh, 3rem)',
-            opacity: pressing ? 0.6 : 1,
-            transition: 'opacity 0.2s',
-            position: 'relative',
-            zIndex: 1,
-            alignSelf: isPaperDesk ? 'flex-end' : 'center',
-            maxWidth: isPaperDesk ? 'min(34ch, 34vw)' : 'none',
-            textAlign: isPaperDesk ? 'left' : 'center',
-          }}
+          className="clock-date"
+          style={{ color: theme.date, padding: `0 ${cardHeight * 0.1}px`, marginBottom: Math.max(cardHeight * 0.05, 10) }}
         >
-          {signature || ' '}
+          <OneLineText text={dateText} fontSize={dateFontSize} />
+          {amPm && <span style={{ color: theme.accent, fontSize: Math.min(dateFontSize, cardHeight * 0.16), fontWeight: 600 }}>{amPm}</span>}
         </div>
-      )}
+
+        {cardHeight > 0 && <FlipClock state={state} cardHeight={cardHeight} />}
+
+        {showSignature && signature && (
+          <div
+            className="clock-signature"
+            style={{ color: theme.signature, fontSize: signatureFontSize, marginTop: Math.max(cardHeight * 0.1, 18) }}
+          >
+            {signature}
+          </div>
+        )}
+      </div>
     </div>
   );
+}
+
+/** Text that gets smaller rather than wrapping when there is no room for it. */
+function OneLineText({ text, fontSize }: { text: string; fontSize: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = `${fontSize}px`;
+      if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth) {
+        el.style.fontSize = `${(fontSize * el.clientWidth) / (el.scrollWidth + 1)}px`;
+      }
+    };
+    fit();
+    // Its width depends on the window, not on its own font size.
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [text, fontSize]);
+  return <span ref={ref} className="one-line" style={{ fontSize }}>{text}</span>;
 }

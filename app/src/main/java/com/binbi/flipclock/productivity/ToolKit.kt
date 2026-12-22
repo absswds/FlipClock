@@ -227,11 +227,11 @@ fun TickRuler(
             }
     }
 
-    Canvas(modifier.fillMaxWidth().height(72.dp).then(interaction)) {
+    Canvas(modifier.fillMaxWidth().height(78.dp).then(interaction)) {
         val at = hand.value
         val left = inset.toPx()
         val span = size.width - 2 * left
-        val top = 12.dp.toPx()
+        val top = 18.dp.toPx()
         val tickWidth = 1.5.dp.toPx()
 
         for (i in 0..TICKS) {

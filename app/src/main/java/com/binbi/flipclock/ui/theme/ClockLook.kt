@@ -16,7 +16,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -64,24 +63,17 @@ fun ClockMaterialTheme(look: ClockLook, content: @Composable () -> Unit) {
 @RequiresApi(Build.VERSION_CODES.S)
 private fun dynamicLook(context: Context, isDark: Boolean): ClockLook {
     val colors = if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    val digit = colors.onPrimaryContainer
     return ClockLook(
         clock = ClockTheme(
             id = DYNAMIC_THEME_ID,
             displayName = "Material You",
             background = colors.background,
-            cardTop = colors.primaryContainer,
-            cardBottom = lerp(colors.primaryContainer, if (isDark) Color.Black else digit, 0.08f),
-            cardEdge = lerp(colors.primaryContainer, digit, 0.14f),
-            cardEdgeShadow = digit.copy(alpha = 0.10f),
-            digit = digit,
-            hinge = if (isDark) colors.background else digit.copy(alpha = 0.24f),
-            hingeShadow = digit.copy(alpha = if (isDark) 0f else 0.12f),
-            bevel = Color.White.copy(alpha = if (isDark) 0.10f else 0.6f),
-            topHighlight = Color.White.copy(alpha = if (isDark) 0.06f else 0.35f),
+            card = colors.primaryContainer,
+            digit = colors.onPrimaryContainer,
             date = colors.onSurfaceVariant,
-            signature = colors.onSurfaceVariant,
+            signature = colors.onSurface,
             accent = colors.primary,
+            outline = colors.outlineVariant,
         ),
         colors = colors,
     )

@@ -37,7 +37,7 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
 export function FlipStage({ text, theme, renderGroup, children }: {
   text: string; theme: ClockTheme; renderGroup?: (card: ReactNode, groupIndex: number) => ReactNode; children?: ReactNode;
 }) {
-  const ratio = flipAspectRatio(text, theme.id === 'paper_desk');
+  const ratio = flipAspectRatio(text);
   return (
     <div className="flip-stage" style={{ '--ratio': ratio } as CSSProperties}>
       <div className="flip-box">

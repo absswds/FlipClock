@@ -30,12 +30,10 @@ export default function FlipDurationDisplay({ text, theme, renderGroup }: FlipDu
   }, []);
 
   const parts = useMemo(() => splitFlipText(text), [text]);
-  const digitCount = parts.reduce((s, p) => s + (p.type === 'digits' ? p.digits.length : 0), 0) || 1;
-  const separatorCount = parts.filter((p) => p.type === 'separator').length;
 
   const layout =
     dims.w > 0 && dims.h > 0
-      ? calculateFlipDurationLayout(digitCount, separatorCount, dims.w, dims.h, theme.id === 'paper_desk')
+      ? calculateFlipDurationLayout(text, dims.w, dims.h)
       : null;
 
   const dot = layout && (
@@ -62,9 +60,7 @@ export default function FlipDurationDisplay({ text, theme, renderGroup }: FlipDu
           <UnitFlipCard
             digits={part.digits}
             theme={theme}
-            glyphWidth={layout.glyphWidth}
-            cardHeight={layout.cardHeight}
-            fontSize={layout.fontSize}
+            height={layout.cardHeight}
           />
         );
         return <Fragment key={i}>{renderGroup ? renderGroup(card, i / 2) : card}</Fragment>;

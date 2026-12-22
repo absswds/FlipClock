@@ -7,7 +7,8 @@ interface FlipGlyphProps {
   width: number;
   height: number;
   fontSize: number;
-  onClick?: () => void;
+  /** Moves the digit sideways from the middle of its slot. */
+  shift: number;
 }
 
 /**
@@ -20,7 +21,7 @@ export default function FlipGlyph({
   width,
   height,
   fontSize,
-  onClick,
+  shift,
 }: FlipGlyphProps) {
   const [shown, setShown] = useState(digit);
   const [previous, setPrevious] = useState(digit);
@@ -104,23 +105,21 @@ export default function FlipGlyph({
           perspective: '800px',
           perspectiveOrigin: 'center center',
           overflow: 'hidden',
-          cursor: onClick ? 'pointer' : undefined,
         }}
-        onClick={onClick}
       >
         {!animating ? (
-          <DigitFace digit={newDigit} theme={theme} width={width} height={height} fontSize={fontSize} />
+          <DigitFace digit={newDigit} theme={theme} width={width} height={height} fontSize={fontSize} shift={shift} />
         ) : (
           <div key={flipId}>
             {/* Static top: new digit */}
             <div style={{ width, height: halfH, overflow: 'hidden', position: 'absolute', top: 0, left: 0 }}>
-              <DigitFace digit={newDigit} theme={theme} width={width} height={height} fontSize={fontSize} />
+              <DigitFace digit={newDigit} theme={theme} width={width} height={height} fontSize={fontSize} shift={shift} />
             </div>
 
             {/* Static bottom: old digit */}
             <div style={{ width, height: halfH, overflow: 'hidden', position: 'absolute', top: halfH, left: 0 }}>
               <div style={{ marginTop: -halfH }}>
-                <DigitFace digit={oldDigit} theme={theme} width={width} height={height} fontSize={fontSize} />
+                <DigitFace digit={oldDigit} theme={theme} width={width} height={height} fontSize={fontSize} shift={shift} />
               </div>
             </div>
 
@@ -136,7 +135,7 @@ export default function FlipGlyph({
                 animation: `${names.topFlap} 620ms forwards`,
               }}
             >
-              <DigitFace digit={oldDigit} theme={theme} width={width} height={height} fontSize={fontSize} />
+              <DigitFace digit={oldDigit} theme={theme} width={width} height={height} fontSize={fontSize} shift={shift} />
               <div style={{
                 position: 'absolute', inset: 0, background: 'white', pointerEvents: 'none',
                 animation: `${names.topHighlight} 620ms forwards`,
@@ -160,7 +159,7 @@ export default function FlipGlyph({
               }}
             >
               <div style={{ marginTop: -halfH }}>
-                <DigitFace digit={newDigit} theme={theme} width={width} height={height} fontSize={fontSize} />
+                <DigitFace digit={newDigit} theme={theme} width={width} height={height} fontSize={fontSize} shift={shift} />
               </div>
               <div style={{
                 position: 'absolute', inset: 0, background: 'black', pointerEvents: 'none',
@@ -175,30 +174,13 @@ export default function FlipGlyph({
 }
 
 function DigitFace({
-  digit, theme, width, height, fontSize,
+  digit, theme, width, height, fontSize, shift,
 }: {
-  digit: number; theme: ClockTheme; width: number; height: number; fontSize: number;
+  digit: number; theme: ClockTheme; width: number; height: number; fontSize: number; shift: number;
 }) {
   return (
-    <div
-      style={{
-        width, height,
-        background: `linear-gradient(180deg, ${theme.cardTop} 0%, ${theme.cardTop} 48%, ${theme.cardBottom} 52%, ${theme.cardBottom} 100%)`,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        color: theme.digit, fontSize: `${fontSize}px`, fontWeight: 900,
-        fontFamily: '"Inter", "Helvetica Neue", system-ui, sans-serif',
-        fontVariantNumeric: 'tabular-nums', lineHeight: 1,
-        textShadow: '0 2.5px 3px rgba(0,0,0,0.22)',
-        position: 'relative',
-      }}
-    >
-      <span style={{
-        display: 'inline-block',
-        transform: `scaleX(1.04) translateY(${height * 0.02}px)`,
-        lineHeight: 1, padding: 0, margin: 0,
-      }}>
-        {digit}
-      </span>
+    <div className="flip-face" style={{ width, height, fontSize, background: theme.card, color: theme.digit }}>
+      <span style={{ transform: `translate(${shift}px, -0.05em)` }}>{digit}</span>
     </div>
   );
 }

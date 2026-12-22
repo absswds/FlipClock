@@ -128,8 +128,11 @@ Windows 桌面启动器会把构建后的 Web 版嵌进单个 `.exe`。运行后
 |-- web/                    React/Vite 网页版
 |-- desktop/                Go 启动器 — 把网页打包成单个 exe
 |-- docs/assets/            README 预览图等公开素材
+|-- licenses/               内置字体的许可
 |-- gradle/                 Gradle 版本目录与 wrapper 元数据
 |-- .github/workflows/      发布与部署自动化
 |-- README.md               英文版公开说明
 `-- README-zh.md            中文版公开说明
 ```
+
+时钟数字使用 [Barlow Condensed](https://github.com/jpt/barlow) 字体，遵循 SIL Open Font License（[licenses/barlow-condensed-OFL.txt](./licenses/barlow-condensed-OFL.txt)）。

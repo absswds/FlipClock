@@ -15,9 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.binbi.flipclock.clock.flip.FlipCardShape
 import com.binbi.flipclock.clock.flip.UnitFlipCard
 import com.binbi.flipclock.ui.theme.ClockTheme
 
@@ -27,9 +27,7 @@ sealed interface FlipTextPart {
 }
 
 data class FlipDurationLayout(
-    val glyphWidth: Float,
     val cardHeight: Float,
-    val fontSize: Float,
     val separatorWidth: Float,
     val dotSize: Float,
 )
@@ -55,39 +53,30 @@ fun splitFlipText(text: String): List<FlipTextPart> {
     return parts
 }
 
-private const val CARD_ASPECT = 1.78f
-private const val SEPARATOR_WEIGHT = 0.38f
+/** Shares of the card height. */
+private const val SEPARATOR_WIDTH = 0.2f
+private const val DOT_SIZE = 0.07f
 
 /** Width / height of a whole row of cards, so its box can be sized to fit without gaps. */
-fun flipAspectRatio(text: String): Float {
-    val glyphs = splitFlipText(text).sumOf { part ->
-        when (part) {
-            is FlipTextPart.Digits -> part.digits.size.toDouble()
-            is FlipTextPart.Separator -> SEPARATOR_WEIGHT.toDouble()
-        }
+fun flipAspectRatio(text: String): Float = flipAspectRatio(splitFlipText(text))
+
+private fun flipAspectRatio(parts: List<FlipTextPart>): Float = parts.fold(0f) { sum, part ->
+    sum + when (part) {
+        is FlipTextPart.Digits -> FlipCardShape.slots(part.digits.size) * FlipCardShape.SLOT
+        is FlipTextPart.Separator -> SEPARATOR_WIDTH
     }
-    return glyphs.toFloat() / CARD_ASPECT
 }
 
 /**
  * Sizes the cards to fit the box. A separator is wide enough for the colon plus a gap on both
  * sides, so it never slides under a card.
  */
-fun calculateFlipDurationLayout(
-    digitCount: Int,
-    separatorCount: Int,
-    maxWidth: Float,
-    maxHeight: Float,
-): FlipDurationLayout {
-    val weightedGlyphs = digitCount.coerceAtLeast(1) + separatorCount * SEPARATOR_WEIGHT
-    val glyphWidth = minOf(maxWidth / weightedGlyphs, maxHeight / CARD_ASPECT)
-
+fun calculateFlipDurationLayout(parts: List<FlipTextPart>, maxWidth: Float, maxHeight: Float): FlipDurationLayout {
+    val cardHeight = if (parts.isEmpty()) 0f else minOf(maxWidth / flipAspectRatio(parts), maxHeight)
     return FlipDurationLayout(
-        glyphWidth = glyphWidth,
-        cardHeight = glyphWidth * CARD_ASPECT,
-        fontSize = glyphWidth * 1.52f,
-        separatorWidth = glyphWidth * SEPARATOR_WEIGHT,
-        dotSize = glyphWidth * 0.13f,
+        cardHeight = cardHeight,
+        separatorWidth = cardHeight * SEPARATOR_WIDTH,
+        dotSize = cardHeight * DOT_SIZE,
     )
 }
 
@@ -101,8 +90,6 @@ fun FlipDurationDisplay(
     cardModifier: (Int) -> Modifier = { Modifier },
 ) {
     val parts = remember(text) { splitFlipText(text) }
-    val digitCount = parts.sumOf { if (it is FlipTextPart.Digits) it.digits.size else 0 }
-    val separatorCount = parts.count { it is FlipTextPart.Separator }
 
     BoxWithConstraints(
         modifier = modifier
@@ -111,12 +98,10 @@ fun FlipDurationDisplay(
         contentAlignment = Alignment.Center,
     ) {
         val layout = calculateFlipDurationLayout(
-            digitCount = digitCount,
-            separatorCount = separatorCount,
+            parts = parts,
             maxWidth = maxWidth.value,
             maxHeight = maxHeight.value,
         )
-        val fontSize = with(LocalDensity.current) { layout.fontSize.dp.toSp() }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             parts.forEachIndexed { index, part ->
@@ -124,9 +109,7 @@ fun FlipDurationDisplay(
                     is FlipTextPart.Digits -> UnitFlipCard(
                         digits = part.digits,
                         theme = theme,
-                        glyphWidth = layout.glyphWidth.dp,
-                        cardHeight = layout.cardHeight.dp,
-                        fontSize = fontSize,
+                        height = layout.cardHeight.dp,
                         modifier = cardModifier(index / 2),
                     )
 

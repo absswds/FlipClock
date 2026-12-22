@@ -70,6 +70,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,6 +85,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -91,6 +93,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.binbi.flipclock.R
@@ -465,14 +468,15 @@ private fun ThemeSwatch(theme: ClockTheme, selected: Boolean, label: String, onC
                 .aspectRatio(1.3f)
                 .clip(RoundedCornerShape(corner))
                 .background(theme.background)
-                .border(1.dp, theme.cardEdge, RoundedCornerShape(corner)),
+                .border(1.dp, theme.outline, RoundedCornerShape(corner)),
             contentAlignment = Alignment.Center,
         ) {
-            val glyphWidth = maxWidth * 0.18f
-            val fontSize = with(LocalDensity.current) { (glyphWidth * 1.52f).toSp() }
-            Row(horizontalArrangement = Arrangement.spacedBy(maxWidth * 0.05f)) {
-                listOf(listOf(1, 0), listOf(0, 8)).forEach { digits ->
-                    UnitFlipCard(digits, theme, glyphWidth, glyphWidth * 1.78f, fontSize)
+            val cardHeight = maxWidth * 0.37f
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(horizontalArrangement = Arrangement.spacedBy(maxWidth * 0.05f)) {
+                    listOf(listOf(1, 0), listOf(0, 8)).forEach { digits ->
+                        UnitFlipCard(digits, theme, cardHeight)
+                    }
                 }
             }
         }

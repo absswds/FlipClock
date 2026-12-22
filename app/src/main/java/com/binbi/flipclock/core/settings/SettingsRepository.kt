@@ -43,8 +43,8 @@ class SettingsRepository(context: Context) {
             themeId = migrateThemeId(prefs[Keys.themeId]),
             language = prefs[Keys.language] ?: "auto",
             timezone = prefs[Keys.timezone] ?: "auto",
-            dateFontSize = prefs[Keys.dateFontSize] ?: 28,
-            signatureFontSize = prefs[Keys.signatureFontSize] ?: 16,
+            dateFontSize = prefs[Keys.dateFontSize] ?: 20,
+            signatureFontSize = prefs[Keys.signatureFontSize] ?: 24,
         )
     }
 

@@ -44,22 +44,38 @@ export function splitFlipText(text: string): FlipTextPart[] {
   return parts;
 }
 
-const SEPARATOR_WEIGHT = 0.38;
+/** The card's proportions, as shares of its height (same as FlipCardShape in UnitFlipCard.kt). */
+export const cardShape = {
+  /** Room for one digit. Two of them make a square. */
+  slot: 0.5,
+  corner: 0.143,
+  seam: 0.03,
+  fontSize: 0.985,
+  /** How much closer to each other than their slots neighbouring digits stand. */
+  digitShift: 0.0625,
+  /** Between two cards on the clock page. */
+  gap: 0.083,
+};
 
-/** Card height for a digit width of 1. Paper Desk uses the slightly squarer card of the clock page. */
-const cardAspect = (isPaperDesk: boolean) => (isPaperDesk ? 1.58 : 1.78);
+/** Width / height of the clock. It stays the same from 9 to 10 o'clock, as every card is a square. */
+export const flipClockAspectRatio = (showSeconds: boolean) =>
+  showSeconds ? 3 + 2 * cardShape.gap : 2 + cardShape.gap;
+
+const SEPARATOR_WIDTH = 0.2;
+
+/** A lone digit gets a square card too. */
+export const cardSlots = (digitCount: number) => Math.max(2, digitCount);
 
 /** Width / height of a whole row of cards, so its box can be sized to fit without gaps. */
-export function flipAspectRatio(text: string, isPaperDesk: boolean): number {
-  const glyphs = splitFlipText(text)
-    .reduce((sum, part) => sum + (part.type === 'digits' ? part.digits.length : SEPARATOR_WEIGHT), 0);
-  return glyphs / cardAspect(isPaperDesk);
+export function flipAspectRatio(text: string): number {
+  return splitFlipText(text).reduce(
+    (sum, part) => sum + (part.type === 'digits' ? cardSlots(part.digits.length) * cardShape.slot : SEPARATOR_WIDTH),
+    0,
+  );
 }
 
 export interface FlipDurationLayout {
-  glyphWidth: number;
   cardHeight: number;
-  fontSize: number;
   separatorWidth: number;
   dotSize: number;
 }
@@ -68,24 +84,9 @@ export interface FlipDurationLayout {
  * Sizes the cards to fit the box. Separators get enough room for the colon plus a gap on both
  * sides, so it never slides under a card (same idea as FlipDurationDisplay.kt).
  */
-export function calculateFlipDurationLayout(
-  digitCount: number,
-  separatorCount: number,
-  maxWidth: number,
-  maxHeight: number,
-  isPaperDesk = false,
-): FlipDurationLayout {
-  const aspectRatio = cardAspect(isPaperDesk);
-  const weightedGlyphs = Math.max(1, digitCount) + separatorCount * SEPARATOR_WEIGHT;
-  const glyphWidth = Math.min(maxWidth / weightedGlyphs, maxHeight / aspectRatio);
-
-  return {
-    glyphWidth,
-    cardHeight: glyphWidth * aspectRatio,
-    fontSize: glyphWidth * (isPaperDesk ? 1.42 : 1.52),
-    separatorWidth: glyphWidth * SEPARATOR_WEIGHT,
-    dotSize: glyphWidth * 0.13,
-  };
+export function calculateFlipDurationLayout(text: string, maxWidth: number, maxHeight: number): FlipDurationLayout {
+  const cardHeight = text ? Math.min(maxWidth / flipAspectRatio(text), maxHeight) : 0;
+  return { cardHeight, separatorWidth: cardHeight * SEPARATOR_WIDTH, dotSize: cardHeight * 0.07 };
 }
 
 // Port of TimerCalculator: compute remaining from wall-clock

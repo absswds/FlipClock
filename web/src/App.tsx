@@ -163,8 +163,6 @@ export default function App({ page, onNavigate }: AppProps) {
       style={{
         '--accent': theme.accent,
         '--digit': theme.digit,
-        '--surface': theme.cardTop,
-        '--surface-edge': theme.cardEdge,
         '--panel': colors.panel,
         '--border': colors.border,
         '--text': colors.textPrimary,
@@ -177,15 +175,13 @@ export default function App({ page, onNavigate }: AppProps) {
         height: '100dvh',
         background: theme.background,
         position: 'relative',
-        // clip, not hidden: focusing an input must not scroll towards the oversized ambient glow
         overflow: 'clip',
         transition: 'background 0.4s',
         display: 'flex',
         flexDirection: 'column',
       } as CSSProperties}
     >
-      {page === 'clock' && <div className="ambient-glow" aria-hidden="true" />}
-      <div key={page} className="page-surface" style={{ flex: 1, overflow: 'hidden', position: 'relative', paddingBottom: page === 'clock' ? 120 : 0 }}>
+      <div key={page} className="page-surface" style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
         {renderPage()}
       </div>
 

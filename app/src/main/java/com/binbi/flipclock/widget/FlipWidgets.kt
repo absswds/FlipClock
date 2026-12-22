@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.res.Configuration
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import com.binbi.flipclock.AppDestination
 import com.binbi.flipclock.FlipClockApplication
@@ -136,10 +135,9 @@ private fun RemoteViews.showTime(id: Int, format: String, timezone: String, them
 }
 
 private fun RemoteViews.colorCard(theme: ClockTheme, top: Int, bottom: Int, hinge: Int) {
-    tint(top, theme.cardTop)
-    tint(bottom, theme.cardBottom)
-    // Colouring a view this way leaves nothing see-through, so mix it here.
-    tint(hinge, theme.hinge.compositeOver(theme.cardBottom))
+    tint(top, theme.card)
+    tint(bottom, theme.card)
+    tint(hinge, theme.background)
 }
 
 private fun RemoteViews.tint(id: Int, color: Color) = setInt(id, "setColorFilter", color.toArgb())

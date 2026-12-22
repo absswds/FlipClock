@@ -27,7 +27,7 @@
                 android:importantForAccessibility="no"
                 android:scaleType="fitXY"
                 android:src="@drawable/widget_card_top"
-                android:tint="@color/widget_card_top" />
+                android:tint="@color/widget_card" />
 
             <ImageView
                 android:id="@+id/hour_bottom"
@@ -37,7 +37,7 @@
                 android:importantForAccessibility="no"
                 android:scaleType="fitXY"
                 android:src="@drawable/widget_card_bottom"
-                android:tint="@color/widget_card_bottom" />
+                android:tint="@color/widget_card" />
         </LinearLayout>
 
         <TextClock
@@ -51,12 +51,12 @@
         <ImageView
             android:id="@+id/hour_hinge"
             android:layout_width="match_parent"
-            android:layout_height="2dp"
+            android:layout_height="4dp"
             android:layout_gravity="center_vertical"
             android:importantForAccessibility="no"
             android:scaleType="fitXY"
             android:src="@drawable/widget_hinge"
-            android:tint="@color/widget_hinge" />
+            android:tint="@color/widget_background" />
     </FrameLayout>
 
     <FrameLayout
@@ -78,7 +78,7 @@
                 android:importantForAccessibility="no"
                 android:scaleType="fitXY"
                 android:src="@drawable/widget_card_top"
-                android:tint="@color/widget_card_top" />
+                android:tint="@color/widget_card" />
 
             <ImageView
                 android:id="@+id/minute_bottom"
@@ -88,7 +88,7 @@
                 android:importantForAccessibility="no"
                 android:scaleType="fitXY"
                 android:src="@drawable/widget_card_bottom"
-                android:tint="@color/widget_card_bottom" />
+                android:tint="@color/widget_card" />
         </LinearLayout>
 
         <TextClock
@@ -102,11 +102,11 @@
         <ImageView
             android:id="@+id/minute_hinge"
             android:layout_width="match_parent"
-            android:layout_height="2dp"
+            android:layout_height="4dp"
             android:layout_gravity="center_vertical"
             android:importantForAccessibility="no"
             android:scaleType="fitXY"
             android:src="@drawable/widget_hinge"
-            android:tint="@color/widget_hinge" />
+            android:tint="@color/widget_background" />
     </FrameLayout>
 </LinearLayout>

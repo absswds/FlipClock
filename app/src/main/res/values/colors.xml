@@ -5,9 +5,7 @@
 
     <!-- What widgets look like in the picker: Paper Desk. On the home screen they get the app's theme. -->
     <color name="widget_background">#F4ECDF</color>
-    <color name="widget_card_top">#F8F3EA</color>
-    <color name="widget_card_bottom">#ECE3D4</color>
-    <color name="widget_hinge">#3D56422A</color>
+    <color name="widget_card">#FFFDF8</color>
     <color name="widget_digit">#26231F</color>
-    <color name="widget_text">#7C6F61</color>
+    <color name="widget_text">#6F6253</color>
 </resources>

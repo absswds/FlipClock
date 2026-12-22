@@ -170,12 +170,12 @@ function ThemeSwatch({ theme, selected, label, onClick }: {
         aria-label={label}
         aria-pressed={selected}
         onClick={onClick}
-        style={{ background: theme.background, color: theme.digit, borderColor: theme.cardEdge }}
+        style={{ background: theme.background, color: theme.digit, borderColor: theme.outline }}
       >
         {['10', '08'].map((digits) => (
-          <span key={digits} style={{ background: `linear-gradient(180deg, ${theme.cardTop}, ${theme.cardBottom})`, borderColor: theme.cardEdge }}>
+          <span key={digits} style={{ background: theme.card }}>
             {digits}
-            <i style={{ background: theme.id === 'classic_black' ? theme.background : theme.hinge }} />
+            <i style={{ background: theme.background }} />
           </span>
         ))}
       </button>

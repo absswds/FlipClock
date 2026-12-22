@@ -128,8 +128,11 @@ Push a `v*` tag to trigger the release workflow. Each release publishes:
 |-- web/                    React/Vite web app
 |-- desktop/                Go launcher — embeds web into a single .exe
 |-- docs/assets/            Public README preview assets
+|-- licenses/               Licenses of bundled fonts
 |-- gradle/                 Gradle version catalog and wrapper metadata
 |-- .github/workflows/      Release and deployment automation
 |-- README.md               English public overview
 `-- README-zh.md            Chinese public overview
 ```
+
+The digits are set in [Barlow Condensed](https://github.com/jpt/barlow), under the SIL Open Font License ([licenses/barlow-condensed-OFL.txt](./licenses/barlow-condensed-OFL.txt)).

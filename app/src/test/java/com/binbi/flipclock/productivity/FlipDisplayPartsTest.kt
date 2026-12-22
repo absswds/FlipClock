@@ -29,30 +29,26 @@ class FlipDisplayPartsTest {
     }
 
     @Test
-    fun usesClockCardAspectForProductivityFlipCards() {
-        val layout = calculateFlipDurationLayout(
-            digitCount = 2,
-            separatorCount = 0,
-            maxWidth = 300f,
-            maxHeight = 300f,
-        )
+    fun oneAndTwoDigitCardsAreSquare() {
+        assertEquals(1f, flipAspectRatio("5"), 0.001f)
+        assertEquals(1f, flipAspectRatio("25"), 0.001f)
+        assertEquals(1.5f, flipAspectRatio("128"), 0.001f)
+    }
 
-        assertEquals(1.78f, layout.cardHeight / layout.glyphWidth, 0.001f)
-        assertEquals(1.52f, layout.fontSize / layout.glyphWidth, 0.001f)
+    @Test
+    fun cardsNeverOutgrowTheirBox() {
+        assertEquals(90f, calculateFlipDurationLayout(splitFlipText("25"), maxWidth = 300f, maxHeight = 90f).cardHeight, 0.001f)
+        assertEquals(80f, calculateFlipDurationLayout(splitFlipText("25"), maxWidth = 80f, maxHeight = 90f).cardHeight, 0.001f)
     }
 
     @Test
     fun stageShapedLikeItsCardsLeavesNoGaps() {
         val width = 400f
-        val layout = calculateFlipDurationLayout(
-            digitCount = 6,
-            separatorCount = 2,
-            maxWidth = width,
-            maxHeight = width / flipAspectRatio("01:05:30"),
-        )
+        val height = width / flipAspectRatio("01:05:30")
+        val layout = calculateFlipDurationLayout(splitFlipText("01:05:30"), maxWidth = width, maxHeight = height)
 
-        assertEquals(width / flipAspectRatio("01:05:30"), layout.cardHeight, 0.01f)
-        assertEquals(width, 6 * layout.glyphWidth + 2 * layout.separatorWidth, 0.01f)
+        assertEquals(height, layout.cardHeight, 0.01f)
+        assertEquals(width, 3 * layout.cardHeight + 2 * layout.separatorWidth, 0.01f)
     }
 
     @Test

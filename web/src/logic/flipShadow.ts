@@ -6,7 +6,6 @@
 
 export const MAX_SHADOW = 0.68;
 export const MAX_HIGHLIGHT = 0.16;
-export const MAX_CARD_EDGE_SHADOW = 0.18;
 
 /**
  * The falling top flap (active for 0°..90°) darkens as it turns away from the light,
@@ -42,20 +41,4 @@ export function computeFlapHighlightAlpha(
 ): number {
   const r = Math.max(0, Math.min(90, rotationDeg));
   return (1 - r / 90) * max;
-}
-
-/**
- * Resting card edge shade. Horizontal edges carry full weight, while top/bottom edges are
- * softer so the face still reads clean and bright under the digit.
- */
-export function computeCardEdgeShadowAlpha(
-  horizontalProgress: number,
-  verticalProgress: number,
-  max: number = MAX_CARD_EDGE_SHADOW,
-): number {
-  const x = Math.max(0, Math.min(1, horizontalProgress));
-  const y = Math.max(0, Math.min(1, verticalProgress));
-  const horizontalEdge = 1 - (1 - Math.abs(x - 0.5) * 2);
-  const verticalEdge = (1 - (1 - Math.abs(y - 0.5) * 2)) * 0.55;
-  return max * Math.max(horizontalEdge, verticalEdge);
 }
