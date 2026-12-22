@@ -25,47 +25,33 @@ describe('useSettings', () => {
     expect(result.current.settings.signature).toBe('');
   });
 
-  it('uses paper desk as the default theme for new users', () => {
+  it('uses classic black as the default theme for new users', () => {
     const { result } = renderHook(() => useSettings());
 
-    expect(result.current.settings.themeId).toBe('paper_desk');
+    expect(result.current.settings.themeId).toBe('classic_black');
   });
 
-  it('migrates the legacy default classic black theme to paper desk', () => {
+  it('moves users who never chose a theme from paper desk to classic black', () => {
     localStorage.setItem(
       'flipclock_settings',
-      JSON.stringify({
-        timeFormat: 'H24',
-        showSeconds: true,
-        signature: '',
-        themeId: 'classic_black',
-        language: 'en',
-        timezone: 'auto',
-      }),
-    );
-
-    const { result } = renderHook(() => useSettings());
-
-    expect(result.current.settings.themeId).toBe('paper_desk');
-  });
-
-  it('keeps a user-selected classic black theme when it was customized', () => {
-    localStorage.setItem(
-      'flipclock_settings',
-      JSON.stringify({
-        timeFormat: 'H24',
-        showSeconds: true,
-        signature: '',
-        themeId: 'classic_black',
-        themeCustomized: true,
-        language: 'en',
-        timezone: 'auto',
-      }),
+      JSON.stringify({ showSeconds: false, themeId: 'paper_desk', themeCustomized: false }),
     );
 
     const { result } = renderHook(() => useSettings());
 
     expect(result.current.settings.themeId).toBe('classic_black');
+    expect(result.current.settings.showSeconds).toBe(false);
+  });
+
+  it('keeps paper desk when the user chose it', () => {
+    localStorage.setItem(
+      'flipclock_settings',
+      JSON.stringify({ themeId: 'paper_desk', themeCustomized: true }),
+    );
+
+    const { result } = renderHook(() => useSettings());
+
+    expect(result.current.settings.themeId).toBe('paper_desk');
   });
 
   it('updates the timezone when a user chooses one', () => {

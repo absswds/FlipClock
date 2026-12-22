@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FlipClock</string>
+    <string name="shortcut_timer">مؤقت</string>
+    <string name="shortcut_stopwatch">ساعة توقيت</string>
+    <string name="shortcut_focus">تركيز</string>
+    <string name="shortcut_countdown">عد تنازلي</string>
+    <string name="widget_clock_name">ساعة فليب</string>
+    <string name="widget_clock_description">الوقت على بطاقتين قلابتين</string>
+    <string name="widget_countdown_name">عد تنازلي</string>
+    <string name="widget_countdown_description">الأيام المتبقية حتى التاريخ الذي اخترته</string>
+    <string name="widget_countdown_sample">رأس السنة</string>
+    <string name="widget_countdown_unit">يوم</string>
+    <string name="dream_name">ساعة فليب</string>
+</resources>

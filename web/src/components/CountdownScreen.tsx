@@ -1,229 +1,188 @@
-import { useCallback, useState, useEffect, useRef } from 'react';
+import { useCallback, useState, useEffect, useRef, type CSSProperties, type FormEvent } from 'react';
 import type { ClockTheme } from '../logic/themes';
 import type { CountdownTarget, CountdownRemaining } from '../logic/productivityModels';
 import type { Lang, TextKey } from '../logic/i18n';
-import { t } from '../logic/i18n';
+import { dayUnit, t } from '../logic/i18n';
+import { computeCountdownRemaining, formatDuration } from '../logic/formatDuration';
 import { alertComplete } from '../logic/notify';
-import FlipDurationDisplay from './FlipDurationDisplay';
+import { FlipStage, Icon, PrimaryButton, ToolPage } from './ToolKit';
 
 interface CountdownScreenProps {
   theme: ClockTheme;
-  target: CountdownTarget;
-  remaining: CountdownRemaining;
-  presets: CountdownTarget[];
+  /** null when every target has been deleted. */
+  target: CountdownTarget | null;
+  remaining: CountdownRemaining | null;
+  now: number;
+  targets: CountdownTarget[];
   onSetTarget: (t: CountdownTarget) => void;
   onDeleteTarget: (id: string) => void;
+  onRestorePresets: () => void;
   lang: Lang;
 }
 
-export default function CountdownScreen({ theme, target, remaining, presets, onSetTarget, onDeleteTarget, lang }: CountdownScreenProps) {
-  const [showCustom, setShowCustom] = useState(false);
-  const [customDate, setCustomDate] = useState('');
-  const [customTitle, setCustomTitle] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+export default function CountdownScreen({
+  theme, target, remaining, now, targets, onSetTarget, onDeleteTarget, onRestorePresets, lang,
+}: CountdownScreenProps) {
+  const [showCreate, setShowCreate] = useState(false);
+  const [toDelete, setToDelete] = useState<CountdownTarget | null>(null);
 
-  const timeText = `${String(remaining.hours).padStart(2, '0')}:${String(remaining.minutes).padStart(2, '0')}:${String(remaining.seconds).padStart(2, '0')}`;
   const titleFor = useCallback(
     (item: CountdownTarget) => item.isPreset ? t(lang, item.id as TextKey) : item.title,
     [lang],
   );
 
-  // Alert when countdown hits zero
-  const wasDone = useRef(false);
-  const isDone = remaining.days === 0 && remaining.hours === 0 && remaining.minutes === 0 && remaining.seconds === 0;
+  // Alert when the countdown on screen hits zero, not when switching to one that already has.
+  const isDone = remaining !== null && !remaining.isFuture;
+  const last = useRef({ id: target?.id, isDone });
   useEffect(() => {
-    if (isDone && !wasDone.current) {
-      wasDone.current = true;
+    if (target && isDone && last.current.id === target.id && !last.current.isDone) {
       alertComplete(titleFor(target), '');
     }
-    if (!isDone) wasDone.current = false;
+    last.current = { id: target?.id, isDone };
   }, [isDone, target, titleFor]);
 
-  const addCustom = () => {
-    if (!customDate || !customTitle.trim()) return;
-    onSetTarget({
-      id: `custom-${Date.now()}`,
-      title: customTitle.trim(),
-      date: customDate,
-      isPreset: false,
-    });
-    setShowCustom(false);
-    setCustomDate('');
-    setCustomTitle('');
+  const time = remaining && formatDuration((remaining.hours * 3600 + remaining.minutes * 60 + remaining.seconds) * 1000);
+
+  return (
+    <ToolPage>
+      {/* The column is as wide as its cards, so the list stays close to them. */}
+      <div className="countdown" style={{ '--day-digits': String(remaining?.days ?? 0).length } as CSSProperties}>
+        {target && remaining && time ? (
+          <div className="countdown-hero">
+            <header>
+              <h1>{titleFor(target)}</h1>
+              <time dateTime={target.date}>{formatDate(target.date, lang)}</time>
+            </header>
+            {/* On the last day the hours take over from the big day cards. */}
+            {remaining.days > 0 && (
+              <div className="countdown-days">
+                <FlipStage text={String(remaining.days)} theme={theme} />
+                <span>{dayUnit(lang, remaining.days)}</span>
+              </div>
+            )}
+            <div className="countdown-time" data-last-day={remaining.days === 0}>
+              <FlipStage text={time} theme={theme} />
+            </div>
+          </div>
+        ) : (
+          <div className="tool-empty">
+            <h1>{t(lang, 'noTarget')}</h1>
+            <PrimaryButton icon="reset" onClick={onRestorePresets}>{t(lang, 'restorePresets')}</PrimaryButton>
+          </div>
+        )}
+
+        <div className="countdown-list">
+          {targets.length > 0 && (
+            <ul>
+              {targets.map((item) => {
+                const { days } = computeCountdownRemaining(item.date, now);
+                return (
+                  <li key={item.id} data-selected={item.id === target?.id}>
+                    <button type="button" className="countdown-item" aria-pressed={item.id === target?.id} onClick={() => onSetTarget(item)}>
+                      <span>{titleFor(item)}</span>
+                      <span className="countdown-item-days"><strong>{days}</strong> {dayUnit(lang, days)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="countdown-delete"
+                      aria-label={`${t(lang, 'deleteWord')} ${titleFor(item)}`}
+                      onClick={() => setToDelete(item)}
+                    >
+                      <Icon name="close" size={16} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {showCreate ? (
+            <CreatePanel
+              lang={lang}
+              onCancel={() => setShowCreate(false)}
+              onAdd={(title, date) => {
+                onSetTarget({ id: `custom-${Date.now()}`, title, date, isPreset: false });
+                setShowCreate(false);
+              }}
+            />
+          ) : (
+            <button type="button" className="countdown-add" onClick={() => setShowCreate(true)}>
+              <Icon name="add" size={20} />
+              {t(lang, 'customDate')}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {toDelete && (
+        <DeleteDialog
+          lang={lang}
+          title={titleFor(toDelete)}
+          onCancel={() => setToDelete(null)}
+          onConfirm={() => {
+            onDeleteTarget(toDelete.id);
+            setToDelete(null);
+          }}
+        />
+      )}
+    </ToolPage>
+  );
+}
+
+function DeleteDialog({ lang, title, onCancel, onConfirm }: {
+  lang: Lang; title: string; onCancel: () => void; onConfirm: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => ref.current?.showModal(), []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="tool-dialog"
+      onClose={onCancel}
+      onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
+    >
+      <div>
+        <h2>{t(lang, 'deleteConfirm')}</h2>
+        <p>{title}</p>
+        <footer>
+          <button type="button" className="tool-text-button" onClick={onCancel}>{t(lang, 'cancel')}</button>
+          <button type="button" className="tool-text-button danger" onClick={onConfirm}>{t(lang, 'deleteWord')}</button>
+        </footer>
+      </div>
+    </dialog>
+  );
+}
+
+function CreatePanel({ lang, onAdd, onCancel }: {
+  lang: Lang; onAdd: (title: string, date: string) => void; onCancel: () => void;
+}) {
+  const [title, setTitle] = useState('');
+  const [date, setDate] = useState('');
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (title.trim() && date) onAdd(title.trim(), date);
   };
 
   return (
-    <div className="page-panel" style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 'clamp(8px, 2vh, 18px)', padding: '2vw 2vw max(80px, 10vh) 2vw' }}>
-      <div style={{ color: theme.date, fontSize: 'clamp(12px, 1.6vw, 18px)', fontWeight: 500 }}>
-        {titleFor(target)}
-      </div>
-
-      <div style={{ flex: 1, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-          <span style={{
-            color: theme.digit, fontSize: 'clamp(28px, 6vw, 64px)', fontWeight: 900,
-            fontVariantNumeric: 'tabular-nums', lineHeight: 1,
-            textShadow: '0 2px 4px rgba(0,0,0,0.3)',
-          }}>
-            {remaining.days}
-          </span>
-          <span style={{ color: theme.signature, fontSize: 'clamp(14px, 2.5vw, 24px)', marginLeft: 4 }}>
-            {t(lang, 'day')}
-          </span>
-        </div>
-
-        <div style={{ width: '100%', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <FlipDurationDisplay text={timeText} theme={theme} />
-        </div>
-      </div>
-
-      {/* Presets + Custom */}
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center' }}>
-        {presets.map((p) => (
-          <div key={p.id} style={{ position: 'relative', display: 'inline-flex' }}>
-            <button
-              className="soft-button"
-              onClick={() => onSetTarget(p)}
-              onContextMenu={(e) => { e.preventDefault(); setConfirmDelete(p.id); }}
-              style={{
-                padding: '6px 26px 6px 14px', borderRadius: 6,
-                border: target.id === p.id ? `2px solid ${theme.accent}` : `1px solid ${theme.date}`,
-                background: target.id === p.id ? `${theme.accent}22` : 'transparent',
-                color: target.id === p.id ? theme.accent : theme.signature,
-                cursor: 'pointer', fontSize: 'clamp(10px, 1.2vw, 13px)',
-              }}
-            >
-              {titleFor(p)}
-            </button>
-            <span
-              onClick={(e) => { e.stopPropagation(); setConfirmDelete(p.id); }}
-              style={{
-                position: 'absolute', top: -4, right: -4,
-                width: 18, height: 18, borderRadius: '50%',
-                background: theme.cardTop,
-                color: theme.signature,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                lineHeight: 1, border: `1px solid ${theme.date}`,
-              }}
-              title="Delete"
-            >
-              ×
-            </span>
-          </div>
-        ))}
-        <button
-          className="soft-button"
-          onClick={() => setShowCustom(!showCustom)}
-          style={{
-            padding: '6px 14px', borderRadius: 6,
-            border: `1px dashed ${theme.date}`,
-            background: 'transparent', color: theme.accent,
-            cursor: 'pointer', fontSize: 'clamp(10px, 1.2vw, 13px)',
-          }}
-        >
-          ＋ {t(lang, 'customDate')}
-        </button>
-      </div>
-
-      {/* Custom date input */}
-      {showCustom && (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
-          <input
-            type="text"
-            value={customTitle}
-            onChange={(e) => setCustomTitle(e.target.value)}
-            placeholder={t(lang, 'datePlaceholder')}
-            style={{
-              width: 120, padding: '4px 8px', borderRadius: 4,
-              border: `1px solid ${theme.date}`, background: 'transparent',
-              color: theme.digit, fontSize: 13, outline: 'none',
-            }}
-          />
-          <input
-            type="date"
-            value={customDate}
-            onChange={(e) => setCustomDate(e.target.value)}
-            style={{
-              padding: '4px 8px', borderRadius: 4,
-              border: `1px solid ${theme.date}`, background: 'transparent',
-              color: theme.digit, fontSize: 13, outline: 'none',
-              colorScheme: 'dark',
-            }}
-          />
-          <button
-            className="soft-button"
-            onClick={addCustom}
-            style={{
-              padding: '4px 14px', borderRadius: 4,
-              border: 'none', background: theme.accent,
-              color: theme.background, fontWeight: 600,
-              cursor: 'pointer', fontSize: 13,
-            }}
-          >
-            OK
-          </button>
-        </div>
-      )}
-
-      {/* Delete confirmation overlay */}
-      {confirmDelete !== null && (
-        <div
-          style={{
-            position: 'fixed', inset: 0, zIndex: 1000,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: 'rgba(0,0,0,0.6)',
-          }}
-          onClick={() => setConfirmDelete(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              background: theme.background, borderRadius: 12,
-              padding: '24px 32px', maxWidth: 320, textAlign: 'center',
-              border: `1px solid ${theme.date}`,
-              boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-            }}
-          >
-            <div style={{ color: theme.digit, fontSize: 16, marginBottom: 16, fontWeight: 600 }}>
-              {t(lang, 'deleteConfirm')}
-            </div>
-            <div style={{
-              color: theme.signature, fontSize: 13, marginBottom: 20,
-              wordBreak: 'break-all',
-            }}>
-              {titleFor(presets.find((p) => p.id === confirmDelete)!)}
-            </div>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-              <button
-                className="soft-button"
-                onClick={() => setConfirmDelete(null)}
-                style={{
-                  padding: '6px 18px', borderRadius: 6,
-                  border: `1px solid ${theme.date}`, background: 'transparent',
-                  color: theme.signature, cursor: 'pointer', fontSize: 13,
-                }}
-              >
-                {t(lang, 'cancel')}
-              </button>
-              <button
-                className="soft-button"
-                onClick={() => {
-                  onDeleteTarget(confirmDelete);
-                  setConfirmDelete(null);
-                }}
-                style={{
-                  padding: '6px 18px', borderRadius: 6,
-                  border: 'none', background: '#E53935',
-                  color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-                }}
-              >
-                {t(lang, 'deleteWord')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+    <form className="tool-create" onSubmit={submit}>
+      <label>
+        {t(lang, 'titleLabel')}
+        <input type="text" required autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <label>
+        {t(lang, 'dateLabel')}
+        <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+      </label>
+      <footer>
+        <button type="button" className="tool-text-button" onClick={onCancel}>{t(lang, 'cancel')}</button>
+        <PrimaryButton type="submit" icon="add">{t(lang, 'add')}</PrimaryButton>
+      </footer>
+    </form>
   );
+}
+
+function formatDate(iso: string, lang: Lang): string {
+  const date = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString(lang, { dateStyle: 'long' });
 }

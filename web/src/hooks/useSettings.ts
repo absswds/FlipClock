@@ -10,12 +10,12 @@ function defaultSettings(): UserSettings {
     showSeconds: true,
     showSignature: true,
     signature: '',
-    themeId: 'paper_desk',
+    themeId: 'classic_black',
     themeCustomized: false,
     language: 'auto',
     timezone: 'auto',
-    dateFontSize: 28,
-    signatureFontSize: 16,
+    dateFontSize: 20,
+    signatureFontSize: 24,
   };
 }
 
@@ -28,9 +28,9 @@ function loadSettings(): UserSettings {
     if (LEGACY_DEFAULT_SIGNATURES.has(settings.signature)) {
       settings.signature = '';
     }
-    if (settings.themeId === 'classic_black' && settings.themeCustomized !== true) {
-      settings.themeId = 'paper_desk';
-      settings.themeCustomized = false;
+    // The default used to be Paper Desk, and it was saved along with any other setting.
+    if (settings.themeId === 'paper_desk' && settings.themeCustomized !== true) {
+      settings.themeId = 'classic_black';
     }
     return settings;
   } catch {
@@ -40,18 +40,6 @@ function loadSettings(): UserSettings {
 
 function saveSettings(settings: UserSettings): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-}
-
-/**
- * Returns the resolved language code for Intl APIs.
- * 'auto' resolves from navigator.language; otherwise returns the stored value.
- */
-export function resolveLanguage(settings: UserSettings): string {
-  if (settings.language !== 'auto') return settings.language;
-  const nav = navigator.language;
-  if (nav.startsWith('zh')) return 'zh';
-  if (nav.startsWith('ja')) return 'ja';
-  return 'zh'; // default fallback
 }
 
 /**

@@ -1,130 +1,122 @@
+<div align="center">
+
 # FlipClock
 
-[中文](./README-zh.md) | English
+A calm flip clock for your desk, your bedside, and your focus time.
 
-[![Web Demo](https://img.shields.io/badge/Web-Live%20Demo-f38020?logo=cloudflarepages&logoColor=white)](https://flipclock-wpz.pages.dev/)
-[![Android](https://img.shields.io/badge/Android-Jetpack%20Compose-3ddc84?logo=android&logoColor=white)](https://github.com/absswds/FlipClock/releases)
-[![Release](https://img.shields.io/github/v/release/absswds/FlipClock?display_name=tag)](https://github.com/absswds/FlipClock/releases)
-[![Tests](https://img.shields.io/badge/Tests-Vitest%20%2B%20JUnit-4b5563)](https://github.com/absswds/FlipClock/actions)
+[Open the web app](https://flipclock-wpz.pages.dev/) &nbsp;|&nbsp; [Download for Android and Windows](https://github.com/absswds/FlipClock/releases/latest) &nbsp;|&nbsp; [中文说明](./README-zh.md)
 
-A calm flip-clock for desk, bedside, and focus. Ships as a React web app and a native Kotlin/Compose Android app — same modes, same themes, local-first persistence.
+<img src="./docs/assets/hero.webp" width="100%" alt="The flip clock turning from one second to the next, white digits on black cards">
 
-- [Live Demo](https://flipclock-wpz.pages.dev/)
-- [GitHub Releases](https://github.com/absswds/FlipClock/releases)
+[![Release](https://img.shields.io/github/v/release/absswds/FlipClock?display_name=tag&color=1b1b1b)](https://github.com/absswds/FlipClock/releases)
+![Android 8.0 or later](https://img.shields.io/badge/Android-8.0%2B-1b1b1b?logo=android&logoColor=white)
+![10 languages](https://img.shields.io/badge/languages-10-1b1b1b)
+[![License](https://img.shields.io/github/license/absswds/FlipClock?color=1b1b1b)](./LICENSE)
 
-![FlipClock classic black clock](./docs/assets/flipclock-classic-black.png)
+</div>
 
-![FlipClock paper desk demo](./docs/assets/flipclock-paper-desk-demo.gif)
+## More than a clock
 
+Every page uses the same flip cards.
 
-## Prerequisites
+<table>
+  <tr>
+    <td width="25%"><img src="./docs/assets/timer.webp" alt="Timer set to 25 minutes"></td>
+    <td width="25%"><img src="./docs/assets/stopwatch.webp" alt="Stopwatch with three laps"></td>
+    <td width="25%"><img src="./docs/assets/countdown.webp" alt="Two days left until Christmas"></td>
+    <td width="25%"><img src="./docs/assets/focus.webp" alt="A 25 minute focus session"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Timer</b><br>Drag the ruler, or tap and swipe the cards.</td>
+    <td valign="top"><b>Stopwatch</b><br>Laps are marked on the ruler as you go.</td>
+    <td valign="top"><b>Countdown</b><br>Holidays are ready. Add your own dates.</td>
+    <td valign="top"><b>Focus</b><br>Pomodoro sessions with short and long breaks.</td>
+  </tr>
+</table>
 
-- **Web**: [Node.js](https://nodejs.org/) ≥ 18
-- **Android**: [Android Studio](https://developer.android.com/studio) (or JDK 17 + Gradle)
-- **Desktop launcher**: [Go](https://go.dev/) ≥ 1.23
+You can also:
 
-### Android Compatibility
+- switch between 12 and 24 hours, hide the seconds, and pick another time zone
+- write your own line under the clock
+- use it in 中文, English, 日本語, 한국어, Français, Deutsch, Español, Português, Русский, or العربية
 
-| Requirement | Value |
-|---|---|
-| minSdk | 26 (Android 8.0 Oreo) |
-| Target SDK | 35 (Android 15) |
-| Language | Kotlin + Jetpack Compose |
+Your settings stay on your device.
 
-## Quick Start
+## Themes
 
-**Web** — open in your browser in 30 seconds:
+<table>
+  <tr>
+    <td width="33%"><img src="./docs/assets/theme-classic-black.webp" alt="White digits on dark grey cards"></td>
+    <td width="33%"><img src="./docs/assets/theme-paper-desk.webp" alt="Dark digits on cream cards"></td>
+    <td width="33%"><img src="./docs/assets/theme-pure-black.webp" alt="Soft grey digits on almost black cards"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Classic Black</b></td>
+    <td align="center"><b>Paper Desk</b></td>
+    <td align="center"><b>Pure Black</b>, for the night</td>
+  </tr>
+</table>
 
-```bash
-cd web
-npm install
-npm run dev
-```
+On Android 12 and later, a fourth theme takes its colors from your wallpaper.
 
-Then open `http://localhost:5173` — the flip clock is ready.
+## Made for Android
 
-**Android** — build and install the debug APK:
+The Android app is native Material 3, and it works with the rest of your phone:
 
-```bash
-gradle :app:assembleDebug
-# APK at app/build/outputs/apk/debug/app-debug.apk
-```
+- **In the background**: the timer, focus, and stopwatch keep going, with controls in the notification and an alert when time is up
+- **Do Not Disturb**: turns on while you focus and off when you pause or take a break, if you want it (Android 10+)
+- **Home screen**: clock and countdown widgets, app shortcuts, and a themed icon
+- **Around the system**: a screen saver and a Quick Settings tile
+- **Assistant**: "Set a timer for five minutes" from the assistant or another app
 
-Or open the project in Android Studio, sync Gradle, and click **Run**.
+## Get it
 
-**Desktop** — single-file Windows launcher:
+- **Web**: open [flipclock-wpz.pages.dev](https://flipclock-wpz.pages.dev/)
+- **Android**: download the `.apk` from [Releases](https://github.com/absswds/FlipClock/releases/latest)
+- **Windows**: download the `.exe` from [Releases](https://github.com/absswds/FlipClock/releases/latest). It is a single file and works offline
 
-```bash
-cd desktop
-build.bat
-# flipclock-desktop.exe → copy anywhere
-```
+## Build it yourself
 
-## Features
-
-- Full-screen flip clock with realistic mechanical animation (3D rotation, shadows, overshoot)
-- 12/24-hour display, optional seconds, AM/PM indicator
-- Timer, stopwatch, countdown, and Pomodoro focus modes
-- Editable timer — tap or swipe to adjust hours, minutes, seconds before starting
-- Countdown with preset targets (New Year, Christmas, etc.) and custom entries
-- Delete any countdown target (presets or custom) with confirmation
-- Three theme presets: Paper Desk, Classic Black, Pure Black
-- 10 interface languages: 中文, English, 日本語, 한국어, Français, Deutsch, Español, Português, Русский, العربية
-- Manual time-zone override for the main clock
-- Language-aware default signature
-- Completion chime for timer, countdown, and Pomodoro
-- Local persistence: browser localStorage (Web) / DataStore Preferences (Android)
-
-## Development
-
-**Web**
+**Web**: React 19, TypeScript, and Vite. Needs [Node.js](https://nodejs.org/) 20.19 or later.
 
 ```bash
 cd web
 npm install
-npm run dev        # start dev server
-npm run test       # Vitest
-npm run build      # production build → web/dist
+npm run dev      # http://localhost:5173
+npm run test
+npm run build    # web/dist
 ```
 
-Built with React 19, TypeScript, Vite, and Vitest. Deploys to Cloudflare Pages on every push to the main branch.
-
-**Android**
+**Android**: Kotlin and Jetpack Compose. Needs JDK 17 and the Android SDK, or [Android Studio](https://developer.android.com/studio).
 
 ```bash
-gradle :app:testDebugUnitTest
-gradle :app:assembleDebug
+sh gradlew :app:testDebugUnitTest
+sh gradlew :app:assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Built with Kotlin and Jetpack Compose (minSdk 26). Open in Android Studio or run Gradle directly. The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
-
-**Desktop Launcher**
+**Windows**: a small [Go](https://go.dev/) 1.23 launcher with the web app inside. It opens in an Edge or Chrome app window, or in your default browser.
 
 ```bash
 cd desktop
-build.bat
+build.bat        # flipclock-desktop.exe
 ```
 
-The Windows desktop launcher embeds the built web app into a single `.exe`. It starts a local `127.0.0.1` server and opens FlipClock in an Edge/Chrome app-style window when available, falling back to the default browser. The generated `.exe` can be copied and run by itself.
-
-## Releases
-
-Push a `v*` tag to trigger the release workflow. Each release publishes:
-
-- `flipclock-web-<tag>.zip`
-- `flipclock-android-<tag>.apk`
-- `flipclock-desktop-<tag>.exe` — single-file offline desktop launcher for Windows
-
-## Project Structure
+<details>
+<summary>Project structure and releases</summary>
 
 ```text
-.
-|-- app/                    Android app source
-|-- web/                    React/Vite web app
-|-- desktop/                Go launcher — embeds web into a single .exe
-|-- docs/assets/            Public README preview assets
-|-- gradle/                 Gradle version catalog and wrapper metadata
-|-- .github/workflows/      Release and deployment automation
-|-- README.md               English public overview
-`-- README-zh.md            Chinese public overview
+app/                  Android app
+web/                  Web app
+desktop/              Windows launcher
+docs/assets/          Pictures in this README
+licenses/             Licenses of bundled fonts
+.github/workflows/    Releases
 ```
+
+Pushing to the main branch deploys the web app to Cloudflare Pages. Pushing a `v*` tag publishes a release with the web build (`.zip`), the Android app (`.apk`), and the Windows launcher (`.exe`).
+
+</details>
+
+## License
+
+[MIT](./LICENSE). The digits are set in [Barlow Condensed](https://github.com/jpt/barlow), under the [SIL Open Font License](./licenses/barlow-condensed-OFL.txt).

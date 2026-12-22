@@ -1,65 +1,122 @@
 package com.binbi.flipclock.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.DashboardCustomize
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.binbi.flipclock.R
+import com.binbi.flipclock.clock.flip.UnitFlipCard
 import com.binbi.flipclock.core.settings.AppLanguage
 import com.binbi.flipclock.core.settings.defaultSignatureFor
 import com.binbi.flipclock.core.settings.labelFor
 import com.binbi.flipclock.core.settings.resolveAppLanguage
-import com.binbi.flipclock.R
 import com.binbi.flipclock.core.time.TimeFormat
+import com.binbi.flipclock.productivity.performTick
+import com.binbi.flipclock.timers.TimerTileService
 import com.binbi.flipclock.ui.theme.ClockTheme
-import com.binbi.flipclock.ui.theme.ClockThemePresets
+import com.binbi.flipclock.ui.theme.rememberClockLook
+import com.binbi.flipclock.widget.ClockWidget
+import com.binbi.flipclock.widget.CountdownWidget
+import com.binbi.flipclock.widget.canPinWidgets
+import com.binbi.flipclock.widget.pinWidget
+import kotlin.math.roundToInt
 
 private const val MAX_SIGNATURE_LEN = 60
+private const val PROJECT_URL = "https://github.com/absswds/FlipClock"
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -68,377 +125,366 @@ fun SettingsScreen(
 ) {
     val settings by viewModel.settings.collectAsState()
     val language = resolveAppLanguage(settings.language)
-    val theme = ClockThemePresets.byId(settings.themeId)
-    val textPrimary = if (theme.background.luminance() > 0.5f) Color(0xFF2D241B) else Color(0xFFF4F4F5)
-    val textSecondary = if (theme.background.luminance() > 0.5f) theme.date else theme.signature
-    val panelColor = if (theme.background.luminance() > 0.5f) theme.cardTop else Color(0xCC17171A)
-    val borderColor = if (theme.background.luminance() > 0.5f) theme.cardEdge else Color(0xFF333338)
-    val inputColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = theme.accent,
-        focusedLabelColor = theme.accent,
-        focusedTextColor = textPrimary,
-        unfocusedTextColor = textPrimary,
-        unfocusedBorderColor = borderColor,
-        unfocusedLabelColor = textSecondary,
-        cursorColor = theme.accent,
-        focusedPlaceholderColor = textSecondary,
-        unfocusedPlaceholderColor = textSecondary,
-        focusedSupportingTextColor = textSecondary,
-        unfocusedSupportingTextColor = textSecondary,
-    )
+    val context = LocalContext.current
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .background(theme.background)
-            .systemBarsPadding(),
-    ) {
-        val compact = maxWidth < 420.dp
-
+    Scaffold(
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentWindowInsets = insets,
+        topBar = {
+            val title = @Composable { Text(labelFor(language, "settings")) }
+            val back = @Composable {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = labelFor(language, "back"))
+                }
+            }
+            val project: @Composable RowScope.() -> Unit = {
+                IconButton(onClick = { context.open(Intent(Intent.ACTION_VIEW, Uri.parse(PROJECT_URL))) }) {
+                    Icon(painterResource(R.drawable.ic_github), contentDescription = "GitHub", modifier = Modifier.size(24.dp))
+                }
+            }
+            // On a phone's side the large title would take a third of the screen.
+            if (LocalConfiguration.current.screenHeightDp < 480) {
+                TopAppBar(title, navigationIcon = back, actions = project, scrollBehavior = scrollBehavior)
+            } else {
+                LargeTopAppBar(title, navigationIcon = back, actions = project, scrollBehavior = scrollBehavior)
+            }
+        },
+    ) { padding ->
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (compact) 16.dp else 24.dp, vertical = 16.dp),
+                .padding(padding),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+            Column(
+                modifier = Modifier.widthIn(max = 640.dp).padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = labelFor(language, "back"),
-                            tint = textPrimary,
+                GroupTitle(labelFor(language, "theme"))
+                Row(
+                    modifier = Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                        .selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    viewModel.themeIds.forEach { id ->
+                        ThemeSwatch(
+                            theme = rememberClockLook(id).clock,
+                            selected = id == settings.themeId,
+                            label = labelFor(language, id),
+                            onClick = { viewModel.setTheme(id) },
                         )
                     }
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        labelFor(language, "settings"),
-                        color = textPrimary,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
                 }
-                val ctx = LocalContext.current
-                IconButton(onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/absswds/FlipClock"))
-                    ctx.startActivity(intent)
-                }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_github),
-                        contentDescription = "GitHub",
-                        tint = textSecondary,
-                        modifier = Modifier.size(24.dp),
-                    )
+
+                GroupTitle(labelFor(language, "display"))
+                Group {
+                    Item(labelFor(language, "time_format")) {
+                        TimeFormatButtons(settings.timeFormat, language) { viewModel.setTimeFormat(it) }
+                    }
+                    SwitchItem(labelFor(language, "show_seconds"), settings.showSeconds) { viewModel.setShowSeconds(it) }
+                    SizeItem(labelFor(language, "date_font_size"), settings.dateFontSize, 14..40) { viewModel.setDateFontSize(it) }
                 }
-            }
 
-            Spacer(Modifier.height(20.dp))
-
-            SectionLabel(labelFor(language, "theme"), textSecondary)
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                viewModel.themes.forEach { swatch ->
-                    ThemeSwatch(
-                        theme = swatch,
-                        selected = swatch.id == settings.themeId,
-                        label = labelFor(language, swatch.id),
-                        selectedOutline = theme.accent,
-                        labelColor = textSecondary,
-                        onClick = { viewModel.setTheme(swatch.id) },
-                    )
+                GroupTitle(labelFor(language, "signature"))
+                Group {
+                    SwitchItem(labelFor(language, "show_signature"), settings.showSignature) { viewModel.setShowSignature(it) }
+                    SignatureItem(settings.signature, language) { viewModel.setSignature(it) }
+                    SizeItem(labelFor(language, "signature_font_size"), settings.signatureFontSize, 10..28) {
+                        viewModel.setSignatureFontSize(it)
+                    }
                 }
-            }
 
-            Spacer(Modifier.height(22.dp))
+                GroupTitle(labelFor(language, "outside_app"))
+                Group {
+                    if (remember { canPinWidgets(context) }) {
+                        LinkItem(Icons.Outlined.Schedule, labelFor(language, "clock_widget")) {
+                            pinWidget(context, ClockWidget::class.java)
+                        }
+                        LinkItem(Icons.Outlined.Event, labelFor(language, "countdown_widget")) {
+                            pinWidget(context, CountdownWidget::class.java)
+                        }
+                    }
+                    if (TimerTileService.canAsk) {
+                        LinkItem(Icons.Outlined.DashboardCustomize, labelFor(language, "quick_tile")) {
+                            TimerTileService.askToAdd(context, labelFor(language, "timer"))
+                        }
+                    }
+                    LinkItem(Icons.Outlined.Bedtime, labelFor(language, "screensaver")) {
+                        context.open(Intent(Settings.ACTION_DREAM_SETTINGS))
+                    }
+                }
 
-            SectionLabel(labelFor(language, "time_format"), textSecondary)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SoftChip(
-                    label = "24",
-                    selected = settings.timeFormat == TimeFormat.H24,
-                    accent = theme.accent,
-                    panelColor = panelColor,
-                    borderColor = borderColor,
-                    textPrimary = textPrimary,
-                    textSecondary = textSecondary,
-                    onClick = { viewModel.setTimeFormat(TimeFormat.H24) },
-                )
-                SoftChip(
-                    label = "12",
-                    selected = settings.timeFormat == TimeFormat.H12,
-                    accent = theme.accent,
-                    panelColor = panelColor,
-                    borderColor = borderColor,
-                    textPrimary = textPrimary,
-                    textSecondary = textSecondary,
-                    onClick = { viewModel.setTimeFormat(TimeFormat.H12) },
-                )
-            }
-
-            Spacer(Modifier.height(22.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(labelFor(language, "show_seconds"), color = textPrimary, fontSize = 16.sp)
-                Switch(
-                    checked = settings.showSeconds,
-                    onCheckedChange = { viewModel.setShowSeconds(it) },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = theme.background,
-                        checkedTrackColor = theme.accent,
-                        uncheckedThumbColor = textPrimary,
-                        uncheckedTrackColor = borderColor,
-                    ),
-                )
-            }
-
-            Spacer(Modifier.height(18.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(labelFor(language, "show_signature"), color = textPrimary, fontSize = 16.sp)
-                Switch(
-                    checked = settings.showSignature,
-                    onCheckedChange = { viewModel.setShowSignature(it) },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = theme.background,
-                        checkedTrackColor = theme.accent,
-                        uncheckedThumbColor = textPrimary,
-                        uncheckedTrackColor = borderColor,
-                    ),
-                )
-            }
-
-            Spacer(Modifier.height(22.dp))
-
-            SectionLabel(labelFor(language, "signature"), textSecondary)
-            OutlinedTextField(
-                value = settings.signature,
-                onValueChange = { if (it.length <= MAX_SIGNATURE_LEN) viewModel.setSignature(it) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                placeholder = { Text(labelFor(language, "signature_placeholder")) },
-                supportingText = {
-                    Text(
-                        "${defaultSignatureFor(language)} · ${settings.signature.length} / $MAX_SIGNATURE_LEN",
+                GroupTitle(labelFor(language, "general"))
+                Group {
+                    ChoiceItem(
+                        label = labelFor(language, "language"),
+                        options = viewModel.languages.map {
+                            it.id to if (it == AppLanguage.AUTO) labelFor(language, "auto") else it.nativeLabel
+                        },
+                        selected = settings.language,
+                        cancelLabel = labelFor(language, "cancel"),
+                        onSelect = { viewModel.setLanguage(it) },
                     )
-                },
-                colors = inputColors,
-            )
-
-            Spacer(Modifier.height(22.dp))
-
-            SectionLabel(labelFor(language, "font_size"), textSecondary)
-            FontSizeSlider(
-                label = labelFor(language, "date_font_size"),
-                value = settings.dateFontSize,
-                range = 14f..40f,
-                accent = theme.accent,
-                textPrimary = textPrimary,
-                onChange = viewModel::setDateFontSize,
-            )
-            Spacer(Modifier.height(12.dp))
-            FontSizeSlider(
-                label = labelFor(language, "signature_font_size"),
-                value = settings.signatureFontSize,
-                range = 10f..28f,
-                accent = theme.accent,
-                textPrimary = textPrimary,
-                onChange = viewModel::setSignatureFontSize,
-            )
-
-            Spacer(Modifier.height(22.dp))
-
-            SectionLabel(labelFor(language, "language"), textSecondary)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                viewModel.languages.forEach { option ->
-                    SoftChip(
-                        label = option.nativeLabel,
-                        selected = settings.language == option.id,
-                        accent = theme.accent,
-                        panelColor = panelColor,
-                        borderColor = borderColor,
-                        textPrimary = textPrimary,
-                        textSecondary = textSecondary,
-                        onClick = { viewModel.setLanguage(option.id) },
+                    val autoZone = "${labelFor(language, "auto")} (${viewModel.detectedTimezone})"
+                    ChoiceItem(
+                        label = labelFor(language, "timezone"),
+                        options = viewModel.timezones.map { it to if (it == "auto") autoZone else it },
+                        selected = settings.timezone,
+                        cancelLabel = labelFor(language, "cancel"),
+                        onSelect = { viewModel.setTimezone(it) },
                     )
                 }
             }
-
-            Spacer(Modifier.height(22.dp))
-
-            SectionLabel(labelFor(language, "timezone"), textSecondary)
-            OutlinedTextField(
-                value = settings.timezone.takeIf { it != "auto" }.orEmpty(),
-                onValueChange = { viewModel.setTimezone(it.ifBlank { "auto" }) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                placeholder = { Text(viewModel.detectedTimezone) },
-                supportingText = {
-                    Text("${labelFor(language, "detected")} ${viewModel.detectedTimezone}")
-                },
-                colors = inputColors,
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                viewModel.commonTimezones.forEach { zoneId ->
-                    val chipLabel = if (zoneId == "auto") labelFor(language, "auto") else zoneId
-                    SoftChip(
-                        label = chipLabel,
-                        selected = settings.timezone == zoneId,
-                        accent = theme.accent,
-                        panelColor = panelColor,
-                        borderColor = borderColor,
-                        textPrimary = textPrimary,
-                        textSecondary = textSecondary,
-                        onClick = { viewModel.setTimezone(zoneId) },
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(28.dp))
         }
     }
 }
 
+/** Not every device has every settings page, or a browser. */
+internal fun Context.open(intent: Intent) {
+    try {
+        startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+    }
+}
+
 @Composable
-private fun SectionLabel(text: String, color: Color) {
+private fun GroupTitle(text: String) {
     Text(
-        text = text,
-        color = color,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Medium,
-        modifier = Modifier.padding(bottom = 10.dp),
+        text,
+        modifier = Modifier.padding(start = 32.dp, top = 16.dp, end = 32.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.titleSmall,
     )
 }
 
 @Composable
-private fun SoftChip(
+private fun Group(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Column(Modifier.padding(vertical = 8.dp), content = content)
+    }
+}
+
+@Composable
+private fun Item(
     label: String,
-    selected: Boolean,
-    accent: Color,
-    panelColor: Color,
-    borderColor: Color,
-    textPrimary: Color,
-    textSecondary: Color,
-    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    supporting: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) },
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = panelColor,
-            labelColor = textSecondary,
-            selectedContainerColor = accent.copy(alpha = 0.16f),
-            selectedLabelColor = textPrimary,
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = borderColor,
-            selectedBorderColor = accent,
-        ),
+    ListItem(
+        headlineContent = { Text(label) },
+        modifier = modifier,
+        supportingContent = supporting,
+        leadingContent = icon?.let { { Icon(it, contentDescription = null) } },
+        trailingContent = trailing,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
 }
 
 @Composable
-private fun FontSizeSlider(
-    label: String,
-    value: Int,
-    range: ClosedFloatingPointRange<Float>,
-    accent: Color,
-    textPrimary: Color,
-    onChange: (Int) -> Unit,
-) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(label, color = textPrimary, fontSize = 15.sp)
-            Text("${value}sp", color = textPrimary, fontSize = 14.sp)
-        }
-        Slider(
-            value = value.toFloat(),
-            onValueChange = { onChange(it.toInt()) },
-            valueRange = range,
-            steps = (range.endInclusive - range.start).toInt() - 1,
-            colors = SliderDefaults.colors(
-                thumbColor = accent,
-                activeTrackColor = accent,
-            ),
+private fun LinkItem(icon: ImageVector, label: String, onClick: () -> Unit) =
+    Item(label, Modifier.clickable(role = Role.Button, onClick = onClick), icon = icon)
+
+@Composable
+private fun SwitchItem(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Item(label, Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange)) {
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            thumbContent = if (checked) {
+                { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
+            } else {
+                null
+            },
         )
     }
 }
 
 @Composable
-private fun ThemeSwatch(
-    theme: ClockTheme,
-    selected: Boolean,
-    label: String,
-    selectedOutline: Color,
-    labelColor: Color,
-    onClick: () -> Unit,
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            modifier = Modifier
-                .size(width = 68.dp, height = 88.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(theme.background)
-                .border(
-                    width = if (selected) 2.dp else 1.dp,
-                    color = if (selected) selectedOutline else theme.cardEdge,
-                    shape = RoundedCornerShape(12.dp),
+private fun SizeItem(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
+    val view = LocalView.current
+    Item(
+        label = label,
+        supporting = {
+            Slider(
+                value = value.toFloat(),
+                onValueChange = { next ->
+                    next.roundToInt().let {
+                        if (it != value) {
+                            view.performTick()
+                            onChange(it)
+                        }
+                    }
+                },
+                valueRange = range.first.toFloat()..range.last.toFloat(),
+                modifier = Modifier.semantics { contentDescription = label },
+            )
+        },
+        trailing = { Text("$value sp", style = MaterialTheme.typography.labelLarge) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeFormatButtons(selected: TimeFormat, language: AppLanguage, onSelect: (TimeFormat) -> Unit) {
+    val options = listOf(TimeFormat.H24 to "h24", TimeFormat.H12 to "h12")
+    // Grows with the text, which is 14 sp, or large text would be cut off.
+    val width = with(LocalDensity.current) { 14.sp.toDp() * 11 }
+    SingleChoiceSegmentedButtonRow(Modifier.widthIn(min = width)) {
+        options.forEachIndexed { index, (format, key) ->
+            SegmentedButton(
+                selected = format == selected,
+                onClick = { onSelect(format) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                icon = {},
+            ) { Text(labelFor(language, key), softWrap = false) }
+        }
+    }
+}
+
+@Composable
+private fun SignatureItem(saved: String, language: AppLanguage, onSave: (String) -> Unit) {
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    val label = labelFor(language, "signature")
+    val default = defaultSignatureFor(language)
+    Item(label, Modifier.clickable(role = Role.Button) { isOpen = true }, supporting = { Text(saved.ifBlank { default }) })
+
+    if (isOpen) {
+        var draft by rememberSaveable { mutableStateOf(saved) }
+        AlertDialog(
+            onDismissRequest = { isOpen = false },
+            title = { Text(label) },
+            text = {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it.take(MAX_SIGNATURE_LEN) },
+                    placeholder = { Text(default) },
+                    singleLine = true,
                 )
-                .clickable(onClick = onClick),
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onSave(draft)
+                    isOpen = false
+                }) { Text(labelFor(language, "save")) }
+            },
+            dismissButton = {
+                TextButton(onClick = { isOpen = false }) { Text(labelFor(language, "cancel")) }
+            },
+        )
+    }
+}
+
+/** Shows the current choice; tapping opens the whole list. */
+@Composable
+private fun ChoiceItem(
+    label: String,
+    options: List<Pair<String, String>>,
+    selected: String,
+    cancelLabel: String,
+    onSelect: (String) -> Unit,
+) {
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    val selectedIndex = options.indexOfFirst { it.first == selected }
+    Item(
+        label = label,
+        modifier = Modifier.clickable(role = Role.DropdownList) { isOpen = true },
+        supporting = { Text(options.getOrNull(selectedIndex)?.second ?: selected) },
+    )
+
+    if (isOpen) {
+        AlertDialog(
+            onDismissRequest = { isOpen = false },
+            title = { Text(label) },
+            text = {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp).selectableGroup(),
+                    state = rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 2).coerceAtLeast(0)),
+                ) {
+                    items(options, key = { it.first }) { (value, text) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.medium)
+                                .selectable(value == selected, role = Role.RadioButton) {
+                                    onSelect(value)
+                                    isOpen = false
+                                }
+                                .heightIn(min = 52.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            RadioButton(selected = value == selected, onClick = null)
+                            Text(text, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { isOpen = false }) { Text(cancelLabel) }
+            },
+        )
+    }
+}
+
+/** A tiny flip clock in the theme's own colours. */
+@Composable
+private fun ThemeSwatch(theme: ClockTheme, selected: Boolean, label: String, onClick: () -> Unit) {
+    val outline by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        label = "outline",
+    )
+    val corner by animateDpAsState(
+        if (selected) 28.dp else 16.dp,
+        spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow),
+        label = "corner",
+    )
+    Column(
+        modifier = Modifier.width(120.dp).selectable(
+            selected = selected,
+            interactionSource = null,
+            indication = null,
+            role = Role.RadioButton,
+            onClick = onClick,
+        ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .border(3.dp, outline, RoundedCornerShape(corner + 6.dp))
+                .padding(6.dp)
+                .fillMaxWidth()
+                .aspectRatio(1.3f)
+                .clip(RoundedCornerShape(corner))
+                .background(theme.background)
+                .border(1.dp, theme.outline, RoundedCornerShape(corner)),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 40.dp, height = 54.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(Brush.verticalGradient(listOf(theme.cardTop, theme.cardBottom)))
-                    .border(1.dp, theme.cardEdge, RoundedCornerShape(6.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("8", color = theme.digit, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                Box(
-                    Modifier
-                        .align(Alignment.Center)
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(theme.hinge),
-                )
+            val cardHeight = maxWidth * 0.37f
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(horizontalArrangement = Arrangement.spacedBy(maxWidth * 0.05f)) {
+                    listOf(listOf(1, 0), listOf(0, 8)).forEach { digits ->
+                        UnitFlipCard(digits, theme, cardHeight)
+                    }
+                }
             }
         }
-        Spacer(Modifier.height(6.dp))
         Text(
-            text = label,
-            color = labelColor,
-            fontSize = 11.sp,
+            label,
+            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
         )
     }
 }

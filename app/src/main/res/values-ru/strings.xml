@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FlipClock</string>
+    <string name="shortcut_timer">Таймер</string>
+    <string name="shortcut_stopwatch">Секундомер</string>
+    <string name="shortcut_focus">Фокус</string>
+    <string name="shortcut_countdown">Обратный отсчёт</string>
+    <string name="widget_clock_name">Перекидные часы</string>
+    <string name="widget_clock_description">Время на двух перекидных карточках</string>
+    <string name="widget_countdown_name">Обратный отсчёт</string>
+    <string name="widget_countdown_description">Сколько дней осталось до выбранной даты</string>
+    <string name="widget_countdown_sample">Новый год</string>
+    <string name="widget_countdown_unit">дней</string>
+    <string name="dream_name">Перекидные часы</string>
+</resources>

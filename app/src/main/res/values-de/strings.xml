@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FlipClock</string>
+    <string name="shortcut_timer">Timer</string>
+    <string name="shortcut_stopwatch">Stoppuhr</string>
+    <string name="shortcut_focus">Fokus</string>
+    <string name="shortcut_countdown">Countdown</string>
+    <string name="widget_clock_name">Flip-Uhr</string>
+    <string name="widget_clock_description">Die Uhrzeit auf zwei Klappkarten</string>
+    <string name="widget_countdown_name">Countdown</string>
+    <string name="widget_countdown_description">Tage bis zum gewählten Datum</string>
+    <string name="widget_countdown_sample">Neujahr</string>
+    <string name="widget_countdown_unit">Tage</string>
+    <string name="dream_name">Flip-Uhr</string>
+</resources>

@@ -18,6 +18,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 
 /**
@@ -92,11 +93,12 @@ class ClockViewModel(
             }
 
         private fun formatDateText(now: ZonedDateTime, locale: Locale, languageId: String): String {
-            val pattern = when (languageId) {
-                "zh", "ja", "ko" -> "yyyy年M月d日 EEEE"
-                else -> "EEEE, MMMM d, yyyy"
+            val formatter = when (languageId) {
+                // The usual form has no space before the weekday, which is hard to read this large.
+                "zh", "ja" -> DateTimeFormatter.ofPattern("yyyy年M月d日 EEEE", locale)
+                else -> DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
             }
-            return now.format(DateTimeFormatter.ofPattern(pattern, locale))
+            return now.format(formatter)
         }
     }
 }

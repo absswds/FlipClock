@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FlipClock</string>
+    <string name="shortcut_timer">Minuteur</string>
+    <string name="shortcut_stopwatch">Chrono</string>
+    <string name="shortcut_focus">Focus</string>
+    <string name="shortcut_countdown">Compte à rebours</string>
+    <string name="widget_clock_name">Horloge flip</string>
+    <string name="widget_clock_description">L’heure sur deux cartes à volets</string>
+    <string name="widget_countdown_name">Compte à rebours</string>
+    <string name="widget_countdown_description">Jours restants jusqu’à la date choisie</string>
+    <string name="widget_countdown_sample">Nouvel An</string>
+    <string name="widget_countdown_unit">jours</string>
+    <string name="dream_name">Horloge flip</string>
+</resources>

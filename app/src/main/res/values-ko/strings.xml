@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FlipClock</string>
+    <string name="shortcut_timer">타이머</string>
+    <string name="shortcut_stopwatch">스톱워치</string>
+    <string name="shortcut_focus">집중</string>
+    <string name="shortcut_countdown">카운트다운</string>
+    <string name="widget_clock_name">플립 시계</string>
+    <string name="widget_clock_description">플립 카드 두 장으로 시간 표시</string>
+    <string name="widget_countdown_name">카운트다운</string>
+    <string name="widget_countdown_description">선택한 날까지 남은 일수</string>
+    <string name="widget_countdown_sample">새해</string>
+    <string name="widget_countdown_unit">일</string>
+    <string name="dream_name">플립 시계</string>
+</resources>

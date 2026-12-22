@@ -69,13 +69,17 @@ export function buildState(
   const locale = LOCALE_MAP[lang] ?? LOCALE_MAP.zh;
   const timezone = resolveClockTimezone(settings.timezone);
 
+  // Arabic would otherwise come back in Arabic-Indic digits, which Number() can't read.
+  const numberingSystem = 'latn';
   const timeParts = safeFormatter(locale, timezone, {
+    numberingSystem,
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(now);
   const dateParts = safeFormatter(locale, timezone, {
+    numberingSystem,
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',
@@ -107,10 +111,10 @@ export function buildState(
   const day = Number(getDatePart(dateParts, 'day'));
   const wd = getDatePart(dateParts, 'weekday') || (weekdays[lang] ?? weekdays.zh)[now.getDay()];
 
-  const isCJK = lang === 'zh' || lang === 'ja' || lang === 'ko';
-  const dateText = isCJK
+  // The usual form has no space before the weekday, which is hard to read this large.
+  const dateText = lang === 'zh' || lang === 'ja'
     ? `${year}年${month}月${day}日 ${wd}`
-    : `${wd}, ${safeFormatter(locale, timezone, { year: 'numeric', month: 'long', day: 'numeric' }).format(now)}`;
+    : safeFormatter(locale, timezone, { calendar: 'gregory', numberingSystem, dateStyle: 'full' }).format(now);
 
   return {
     hourDigits,

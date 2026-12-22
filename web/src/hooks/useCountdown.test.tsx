@@ -30,4 +30,22 @@ describe('useCountdown', () => {
 
     expect(second.result.current.target).toEqual(custom);
   });
+
+  it('survives deleting every preset, also after a reload, and can restore them', () => {
+    const first = renderHook(() => useCountdown());
+    const ids = first.result.current.targets.map((item) => item.id);
+
+    act(() => ids.forEach((id) => first.result.current.deleteTarget(id)));
+
+    expect(first.result.current.target).toBeNull();
+    expect(first.result.current.remaining).toBeNull();
+    first.unmount();
+
+    const second = renderHook(() => useCountdown());
+    expect(second.result.current.target).toBeNull();
+
+    act(() => second.result.current.restorePresets());
+    expect(second.result.current.targets.map((item) => item.id)).toEqual(ids);
+    expect(second.result.current.target).not.toBeNull();
+  });
 });

@@ -3,7 +3,7 @@ import type { StopwatchState } from '../logic/productivityModels';
 import type { Lang } from '../logic/i18n';
 import { t } from '../logic/i18n';
 import { formatDuration } from '../logic/formatDuration';
-import FlipDurationDisplay from './FlipDurationDisplay';
+import { Controls, FlipStage, TickRuler, ToolPage } from './ToolKit';
 
 interface StopwatchScreenProps {
   theme: ClockTheme;
@@ -15,71 +15,44 @@ interface StopwatchScreenProps {
   lang: Lang;
 }
 
+const MINUTE = 60_000;
+const LABELS = [0, 10, 20, 30, 40, 50, 60].map((s) => ({ at: s / 60, text: String(s) }));
+
 export default function StopwatchScreen({ theme, state, onStart, onPause, onReset, onLap, lang }: StopwatchScreenProps) {
-  const text = formatDuration(state.elapsedMillis, state.elapsedMillis >= 3600_000);
+  const { elapsedMillis, isRunning, lapsMillis } = state;
+  const format = (ms: number) => formatDuration(ms, ms >= 3600_000);
+  const minute = Math.floor(elapsedMillis / MINUTE);
 
   return (
-    <div className="page-panel" style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 'clamp(8px, 2vh, 20px)', padding: '2vw 2vw max(80px, 10vh) 2vw' }}>
-      {/* Flip display — fills available space */}
-      <div style={{ flex: 1, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <FlipDurationDisplay text={text} theme={theme} />
-      </div>
+    <ToolPage>
+      <FlipStage text={format(elapsedMillis)} theme={theme}>
+        {/* The hand sweeps once a minute; laps taken during this minute leave a notch. */}
+        <TickRuler
+          value={(elapsedMillis % MINUTE) / MINUTE}
+          labels={LABELS}
+          notches={lapsMillis.filter((lap) => Math.floor(lap / MINUTE) === minute).map((lap) => (lap % MINUTE) / MINUTE)}
+        />
+      </FlipStage>
 
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-        {!state.isRunning ? (
-          <>
-            <Btn theme={theme} onClick={onStart} primary>{t(lang, 'start')}</Btn>
-            {state.elapsedMillis > 0 && <Btn theme={theme} onClick={onReset}>{t(lang, 'reset')}</Btn>}
-          </>
-        ) : (
-          <>
-            <Btn theme={theme} onClick={onPause} primary>{t(lang, 'pause')}</Btn>
-            <Btn theme={theme} onClick={onLap}>{t(lang, 'lap')}</Btn>
-          </>
-        )}
-      </div>
+      <Controls
+        icon={isRunning ? 'pause' : 'play'}
+        label={t(lang, isRunning ? 'pause' : elapsedMillis > 0 ? 'resume' : 'start')}
+        onClick={isRunning ? onPause : onStart}
+        left={{ label: t(lang, 'lap'), onClick: onLap, disabled: !isRunning }}
+        right={{ label: t(lang, 'reset'), onClick: onReset, disabled: elapsedMillis === 0 }}
+      />
 
-      {state.lapsMillis.length > 0 && (
-        <div style={{ maxHeight: '20vh', overflow: 'auto', width: '100%', maxWidth: 300 }}>
-          {[...state.lapsMillis].reverse().slice(0, 20).map((lap, i) => (
-            <div
-              key={i}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                padding: '4px 12px',
-                color: i === 0 ? theme.accent : theme.signature,
-                fontSize: 'clamp(10px, 1.2vw, 14px)',
-                borderBottom: `1px solid ${theme.date}33`,
-              }}
-            >
-              <span>#{state.lapsMillis.length - i}</span>
-              <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatDuration(lap, lap >= 3600_000)}</span>
-            </div>
-          ))}
-        </div>
+      {lapsMillis.length > 0 && (
+        <ol className="tool-laps" reversed>
+          {lapsMillis.map((lap, i) => (
+            <li key={i}>
+              <span>{t(lang, 'lap')} {i + 1}</span>
+              <span>+{format(lap - (lapsMillis[i - 1] ?? 0))}</span>
+              <span>{format(lap)}</span>
+            </li>
+          )).reverse()}
+        </ol>
       )}
-    </div>
-  );
-}
-
-function Btn({ theme, onClick, primary, children }: { theme: ClockTheme; onClick: () => void; primary?: boolean; children: React.ReactNode }) {
-  return (
-    <button
-      className="soft-button"
-      onClick={onClick}
-      style={{
-        padding: '10px 28px',
-        borderRadius: 8,
-        border: primary ? 'none' : `1px solid ${theme.date}`,
-        background: primary ? theme.accent : 'transparent',
-        color: primary ? theme.background : theme.digit,
-        fontWeight: primary ? 700 : 400,
-        fontSize: 'clamp(12px, 1.5vw, 16px)',
-        cursor: 'pointer',
-      }}
-    >
-      {children}
-    </button>
+    </ToolPage>
   );
 }

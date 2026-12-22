@@ -1,7 +1,6 @@
 package com.binbi.flipclock.productivity
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FlipDisplayPartsTest {
@@ -30,30 +29,26 @@ class FlipDisplayPartsTest {
     }
 
     @Test
-    fun usesClockCardAspectForProductivityFlipCards() {
-        val layout = calculateFlipDurationLayout(
-            digitCount = 2,
-            separatorCount = 0,
-            maxWidth = 300f,
-            maxHeight = 300f,
-        )
-
-        assertEquals(1.78f, layout.cardHeight / layout.glyphWidth, 0.001f)
-        assertEquals(1.52f, layout.fontSize / layout.glyphWidth, 0.001f)
+    fun oneAndTwoDigitCardsAreSquare() {
+        assertEquals(1f, flipAspectRatio("5"), 0.001f)
+        assertEquals(1f, flipAspectRatio("25"), 0.001f)
+        assertEquals(1.5f, flipAspectRatio("128"), 0.001f)
     }
 
     @Test
-    fun defaultProductivityFlipAreaIsSizedForLargeCards() {
-        assertEquals(240f, DefaultFlipDurationHeightDp, 0.001f)
-        assertEquals(240f, LargeFlipDurationHeightDp, 0.001f)
-        assertEquals(180f, CompactFlipDurationHeightDp, 0.001f)
+    fun cardsNeverOutgrowTheirBox() {
+        assertEquals(90f, calculateFlipDurationLayout(splitFlipText("25"), maxWidth = 300f, maxHeight = 90f).cardHeight, 0.001f)
+        assertEquals(80f, calculateFlipDurationLayout(splitFlipText("25"), maxWidth = 80f, maxHeight = 90f).cardHeight, 0.001f)
     }
 
     @Test
-    fun stageDisplayHeightsPreferPrimaryClockSizedPresentation() {
-        assertTrue(StageFlipHeights.primary > StageFlipHeights.secondary)
-        assertTrue(StageFlipHeights.primaryCompact > StageFlipHeights.secondaryCompact)
-        assertTrue(StageFlipHeights.primary >= 260f)
+    fun stageShapedLikeItsCardsLeavesNoGaps() {
+        val width = 400f
+        val height = width / flipAspectRatio("01:05:30")
+        val layout = calculateFlipDurationLayout(splitFlipText("01:05:30"), maxWidth = width, maxHeight = height)
+
+        assertEquals(height, layout.cardHeight, 0.01f)
+        assertEquals(width, 3 * layout.cardHeight + 2 * layout.separatorWidth, 0.01f)
     }
 
     @Test

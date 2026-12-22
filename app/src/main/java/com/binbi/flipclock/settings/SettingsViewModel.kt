@@ -6,8 +6,9 @@ import com.binbi.flipclock.core.settings.AppLanguage
 import com.binbi.flipclock.core.settings.SettingsRepository
 import com.binbi.flipclock.core.settings.UserSettings
 import com.binbi.flipclock.core.time.TimeFormat
-import com.binbi.flipclock.ui.theme.ClockTheme
 import com.binbi.flipclock.ui.theme.ClockThemePresets
+import com.binbi.flipclock.ui.theme.DYNAMIC_THEME_ID
+import com.binbi.flipclock.ui.theme.supportsDynamicTheme
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -25,10 +26,13 @@ class SettingsViewModel(
             UserSettings(),
         )
 
-    val themes: List<ClockTheme> = ClockThemePresets.all
+    val themeIds: List<String> =
+        ClockThemePresets.all.map { it.id } + listOfNotNull(DYNAMIC_THEME_ID.takeIf { supportsDynamicTheme })
     val languages: List<AppLanguage> = AppLanguage.selectable
     val detectedTimezone: String = TimeZone.getDefault().id
-    val commonTimezones: List<String> = listOf(
+
+    /** The likely ones first, then every region/city the device knows. */
+    val timezones: List<String> = listOf(
         "auto",
         detectedTimezone,
         "Asia/Hong_Kong",
@@ -38,7 +42,7 @@ class SettingsViewModel(
         "Europe/London",
         "Europe/Paris",
         "UTC",
-    ).distinct()
+    ).plus(TimeZone.getAvailableIDs().filter { ZONE_NAME.matches(it) }.sorted()).distinct()
 
     fun setTimeFormat(format: TimeFormat) = viewModelScope.launch { repository.setTimeFormat(format) }
     fun setShowSeconds(show: Boolean) = viewModelScope.launch { repository.setShowSeconds(show) }
@@ -50,3 +54,6 @@ class SettingsViewModel(
     fun setDateFontSize(size: Int) = viewModelScope.launch { repository.setDateFontSize(size) }
     fun setSignatureFontSize(size: Int) = viewModelScope.launch { repository.setSignatureFontSize(size) }
 }
+
+/** Skips the aliases, such as "Etc/GMT+8", "US/Pacific" and "PST". */
+private val ZONE_NAME = Regex("(Africa|America|Antarctica|Asia|Atlantic|Australia|Europe|Indian|Pacific)/.+")

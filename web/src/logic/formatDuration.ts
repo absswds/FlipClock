@@ -44,39 +44,49 @@ export function splitFlipText(text: string): FlipTextPart[] {
   return parts;
 }
 
-export interface FlipDurationLayout {
-  glyphWidth: number;
-  cardHeight: number;
-  fontSize: number;
-  separatorWidth: number;
-  separatorFontSize: number;
+/** The card's proportions, as shares of its height (same as FlipCardShape in UnitFlipCard.kt). */
+export const cardShape = {
+  /** Room for one digit. Two of them make a square. */
+  slot: 0.5,
+  corner: 0.143,
+  seam: 0.03,
+  fontSize: 0.985,
+  /** How much closer to each other than their slots neighbouring digits stand. */
+  digitShift: 0.0625,
+  /** Between two cards on the clock page. */
+  gap: 0.083,
+};
+
+/** Width / height of the clock. It stays the same from 9 to 10 o'clock, as every card is a square. */
+export const flipClockAspectRatio = (showSeconds: boolean) =>
+  showSeconds ? 3 + 2 * cardShape.gap : 2 + cardShape.gap;
+
+const SEPARATOR_WIDTH = 0.2;
+
+/** A lone digit gets a square card too. */
+export const cardSlots = (digitCount: number) => Math.max(2, digitCount);
+
+/** Width / height of a whole row of cards, so its box can be sized to fit without gaps. */
+export function flipAspectRatio(text: string): number {
+  return splitFlipText(text).reduce(
+    (sum, part) => sum + (part.type === 'digits' ? cardSlots(part.digits.length) * cardShape.slot : SEPARATOR_WIDTH),
+    0,
+  );
 }
 
-export function calculateFlipDurationLayout(
-  digitCount: number,
-  separatorCount: number,
-  maxWidth: number,
-  maxHeight: number,
-): FlipDurationLayout {
-  const safeDigitCount = Math.max(1, digitCount);
-  const separatorWeight = 0.18;
-  const weightedGlyphs = safeDigitCount + separatorCount * separatorWeight;
-  const targetWidth = maxWidth * 0.96;
-  let glyphWidth = targetWidth / weightedGlyphs;
-  let cardHeight = glyphWidth * 1.78;
-  const maxCardHeight = maxHeight * 0.88;
-  if (cardHeight > maxCardHeight) {
-    cardHeight = maxCardHeight;
-    glyphWidth = cardHeight / 1.78;
-  }
+export interface FlipDurationLayout {
+  cardHeight: number;
+  separatorWidth: number;
+  dotSize: number;
+}
 
-  return {
-    glyphWidth,
-    cardHeight,
-    fontSize: glyphWidth * 1.52,
-    separatorWidth: glyphWidth * separatorWeight,
-    separatorFontSize: cardHeight * 0.42,
-  };
+/**
+ * Sizes the cards to fit the box. Separators get enough room for the colon plus a gap on both
+ * sides, so it never slides under a card (same idea as FlipDurationDisplay.kt).
+ */
+export function calculateFlipDurationLayout(text: string, maxWidth: number, maxHeight: number): FlipDurationLayout {
+  const cardHeight = text ? Math.min(maxWidth / flipAspectRatio(text), maxHeight) : 0;
+  return { cardHeight, separatorWidth: cardHeight * SEPARATOR_WIDTH, dotSize: cardHeight * 0.07 };
 }
 
 // Port of TimerCalculator: compute remaining from wall-clock

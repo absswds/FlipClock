@@ -36,7 +36,4 @@ object FlipAnimationSpec {
 
     /** Brightest the freshly revealed face gets as the flap lifts off it. */
     const val MAX_HIGHLIGHT = 0.16f
-
-    /** Darkest fixed card edges get; used to give the resting face a physical rim. */
-    const val MAX_CARD_EDGE_SHADOW = 0.18f
 }

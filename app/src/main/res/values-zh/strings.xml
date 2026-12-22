@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">翻页时钟</string>
+    <string name="shortcut_timer">计时</string>
+    <string name="shortcut_stopwatch">秒表</string>
+    <string name="shortcut_focus">专注</string>
+    <string name="shortcut_countdown">倒数</string>
+    <string name="widget_clock_name">翻页时钟</string>
+    <string name="widget_clock_description">两张翻页卡片显示时间</string>
+    <string name="widget_countdown_name">倒数</string>
+    <string name="widget_countdown_description">距离你选的日子还有几天</string>
+    <string name="widget_countdown_sample">元旦</string>
+    <string name="widget_countdown_unit">天</string>
+    <string name="dream_name">翻页时钟</string>
 </resources>

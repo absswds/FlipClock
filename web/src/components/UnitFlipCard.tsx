@@ -1,117 +1,33 @@
 import type { ClockTheme } from '../logic/themes';
+import { cardShape, cardSlots } from '../logic/formatDuration';
 import FlipGlyph from './FlipGlyph';
 
 interface UnitFlipCardProps {
   digits: number[];
   theme: ClockTheme;
-  glyphWidth: number;
-  cardHeight: number;
-  fontSize: number;
+  /** About this high: rounded so that both halves are whole pixels. */
+  height: number;
 }
 
-export default function UnitFlipCard({
-  digits,
-  theme,
-  glyphWidth,
-  cardHeight,
-  fontSize,
-}: UnitFlipCardProps) {
-  const isPaperDesk = theme.id === 'paper_desk';
-  const borderRadius = isPaperDesk
-    ? Math.min(cardHeight * 0.038, 18)
-    : cardHeight * 0.075;
+/** One time unit on a single card. Its digits flip on their own; one seam runs across them all. */
+export default function UnitFlipCard({ digits, theme, height: wantedHeight }: UnitFlipCardProps) {
+  const height = 2 * Math.floor(wantedHeight / 2);
+  const slotWidth = (height * cardShape.slot * cardSlots(digits.length)) / digits.length;
 
   return (
-    <div
-      className={`flip-card-shell${isPaperDesk ? ' paper-card-shell' : ''}`}
-      style={{
-        borderRadius,
-        border: `1px solid ${theme.cardEdge}`,
-        overflow: 'hidden',
-        position: 'relative',
-        display: 'flex',
-        flexDirection: 'row',
-      }}
-    >
+    <div className="flip-card" style={{ borderRadius: height * cardShape.corner }}>
       {digits.map((d, i) => (
         <FlipGlyph
           key={`pos${i}`}
           digit={d}
           theme={theme}
-          width={glyphWidth}
-          height={cardHeight}
-          fontSize={fontSize}
+          width={slotWidth}
+          height={height}
+          fontSize={height * cardShape.fontSize}
+          shift={height * cardShape.digitShift * ((digits.length - 1) / 2 - i)}
         />
       ))}
-
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: '50%',
-          height: isPaperDesk ? 3 : 5,
-          marginTop: isPaperDesk ? -1 : -2,
-          background: `linear-gradient(180deg, transparent, ${theme.hingeShadow})`,
-          pointerEvents: 'none',
-        }}
-      />
-
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: '50%',
-          height: isPaperDesk ? 1 : 2,
-          marginTop: isPaperDesk ? 0 : -1,
-          background: theme.hinge,
-          pointerEvents: 'none',
-        }}
-      />
-
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: '50%',
-          height: 1,
-          marginTop: isPaperDesk ? 1 : 1.5,
-          background: theme.bevel,
-          pointerEvents: 'none',
-        }}
-      />
-
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: 0,
-          height: cardHeight * (isPaperDesk ? 0.1 : 0.14),
-          background: `linear-gradient(180deg, ${theme.topHighlight}, transparent)`,
-          pointerEvents: 'none',
-        }}
-      />
-
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background: `linear-gradient(90deg, ${theme.cardEdgeShadow} 0%, transparent 12%, transparent 88%, ${theme.cardEdgeShadow} 100%)`,
-          pointerEvents: 'none',
-        }}
-      />
-
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background: `linear-gradient(180deg, ${theme.cardEdgeShadow} 0%, transparent 16%, transparent 84%, ${theme.cardEdgeShadow} 100%)`,
-          pointerEvents: 'none',
-        }}
-      />
+      <div className="flip-seam" style={{ height: height * cardShape.seam, background: theme.background }} />
     </div>
   );
 }

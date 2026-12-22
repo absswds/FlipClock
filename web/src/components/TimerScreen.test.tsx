@@ -98,4 +98,39 @@ describe('TimerScreen', () => {
     render(<TimerScreen {...props} />);
     expect(alertComplete).toHaveBeenCalledTimes(0);
   });
+
+  it('offers to resume a paused timer instead of starting a new one', () => {
+    const onStart = vi.fn();
+
+    render(
+      <TimerScreen
+        theme={ClassicBlack}
+        state={makeState({ remainingMillis: 90_000 })}
+        onStart={onStart}
+        onPause={vi.fn()}
+        onReset={vi.fn()}
+        lang="zh"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '继续' }));
+
+    expect(onStart).toHaveBeenCalledWith();
+  });
+
+  it('sets the duration from the ruler, and never to zero', () => {
+    const onStart = vi.fn();
+    render(
+      <TimerScreen theme={ClassicBlack} state={makeState()} onStart={onStart} onPause={vi.fn()} onReset={vi.fn()} lang="zh" />,
+    );
+    const ruler = screen.getByRole('slider', { name: '计时' });
+
+    fireEvent.change(ruler, { target: { value: '25' } });
+    fireEvent.click(screen.getByRole('button', { name: '开始' }));
+    expect(onStart).toHaveBeenLastCalledWith(25 * 60_000);
+
+    fireEvent.change(ruler, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: '开始' }));
+    expect(onStart).toHaveBeenLastCalledWith(60_000);
+  });
 });

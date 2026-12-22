@@ -1,20 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- What the system shows. Inside the app the texts come from AppLanguage.kt. -->
     <string name="app_name">FlipClock</string>
-    <string name="default_signature">Stay hungry, Stay foolish</string>
-
-    <!-- Settings screen -->
-    <string name="settings_title">设置</string>
-    <string name="settings_time_format">时间格式</string>
-    <string name="settings_24h">24 小时制</string>
-    <string name="settings_12h">12 小时制</string>
-    <string name="settings_show_seconds">显示秒</string>
-    <string name="settings_signature">签名文字</string>
-    <string name="settings_theme">主题</string>
-    <string name="settings_back">返回</string>
-
-    <!-- Standby exit -->
-    <string name="exit_confirm_title">退出待机？</string>
-    <string name="exit_confirm">退出</string>
-    <string name="exit_cancel">取消</string>
+    <string name="shortcut_timer">Timer</string>
+    <string name="shortcut_stopwatch">Stopwatch</string>
+    <string name="shortcut_focus">Focus</string>
+    <string name="shortcut_countdown">Countdown</string>
+    <string name="widget_clock_name">Flip clock</string>
+    <string name="widget_clock_description">The time on two flip cards</string>
+    <string name="widget_countdown_name">Countdown</string>
+    <string name="widget_countdown_description">Days left until your chosen date</string>
+    <string name="widget_countdown_sample">New Year</string>
+    <string name="widget_countdown_unit">days</string>
+    <string name="dream_name">Flip clock</string>
 </resources>

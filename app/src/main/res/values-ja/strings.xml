@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FlipClock</string>
+    <string name="shortcut_timer">タイマー</string>
+    <string name="shortcut_stopwatch">ストップウォッチ</string>
+    <string name="shortcut_focus">集中</string>
+    <string name="shortcut_countdown">カウントダウン</string>
+    <string name="widget_clock_name">フリップクロック</string>
+    <string name="widget_clock_description">2 枚のフリップカードで時刻を表示</string>
+    <string name="widget_countdown_name">カウントダウン</string>
+    <string name="widget_countdown_description">選んだ日までの残り日数</string>
+    <string name="widget_countdown_sample">元旦</string>
+    <string name="widget_countdown_unit">日</string>
+    <string name="dream_name">フリップクロック</string>
+</resources>

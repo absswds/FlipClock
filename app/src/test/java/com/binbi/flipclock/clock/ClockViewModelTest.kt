@@ -41,6 +41,21 @@ class ClockViewModelTest {
     }
 
     @Test
+    fun buildState_writesTheDateTheWayEachLanguageDoes() {
+        fun dateIn(language: String) = ClockViewModel.buildState(
+            now = Instant.parse("2022-08-25T22:12:45Z"),
+            settings = UserSettings(language = language),
+            systemZoneId = ZoneId.of("Asia/Shanghai"),
+            systemLocale = Locale.CHINA,
+        ).dateText
+
+        assertEquals("Friday, August 26, 2022", dateIn("en"))
+        assertEquals("2022년 8월 26일 금요일", dateIn("ko"))
+        assertEquals("vendredi 26 août 2022", dateIn("fr"))
+        assertEquals("Freitag, 26. August 2022", dateIn("de"))
+    }
+
+    @Test
     fun buildState_passesCustomDateAndSignatureFontSizesThrough() {
         val state = ClockViewModel.buildState(
             now = Instant.parse("2022-08-25T22:12:45Z"),

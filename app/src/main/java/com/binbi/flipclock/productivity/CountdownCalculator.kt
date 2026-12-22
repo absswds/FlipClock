@@ -25,6 +25,27 @@ object CountdownCalculator {
     }
 }
 
+/** All targets by date, and the one to show. Used by the countdown screen and its widget. */
+data class CountdownSelection(val targets: List<CountdownTarget>, val selected: CountdownTarget?) {
+    companion object {
+        fun of(settings: ProductivitySettings, now: LocalDateTime): CountdownSelection {
+            val presets = (CountdownPresets.forYear(now.year) + CountdownPresets.forYear(now.year + 1))
+                .groupBy { it.id.substringBeforeLast("_") }
+                .filterKeys { it !in settings.hiddenPresetKeys }
+                .mapNotNull { (_, years) ->
+                    years.firstOrNull { !it.date.isBefore(now.toLocalDate()) } ?: years.maxByOrNull { it.date }
+                }
+            val targets = (presets + settings.countdownTargets).distinctBy { it.id }.sortedBy { it.date }
+            return CountdownSelection(
+                targets = targets,
+                selected = targets.firstOrNull { it.id == settings.selectedCountdownId }
+                    ?: targets.firstOrNull { !it.date.atStartOfDay().isBefore(now) }
+                    ?: targets.firstOrNull(),
+            )
+        }
+    }
+}
+
 object CountdownPresets {
     private val springFestivalDates = mapOf(
         2026 to LocalDate.of(2026, Month.FEBRUARY, 17),

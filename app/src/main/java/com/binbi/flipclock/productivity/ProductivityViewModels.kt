@@ -2,135 +2,64 @@ package com.binbi.flipclock.productivity
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.binbi.flipclock.timers.DoNotDisturb
+import com.binbi.flipclock.timers.TimerCenter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.UUID
 
-data class TimerUiState(
-    val timer: TimerState = TimerState(durationMillis = 5 * 60_000L),
-    val defaultMillis: Long = 5 * 60_000L,
-    val editor: TimerEditState = TimerEditState(hours = 0, minutes = 5, seconds = 0),
-    val showCompletionAlert: Boolean = false,
-)
+data class TimerUiState(val timer: TimerState, val editor: TimerEditState)
 
 class TimerViewModel(
+    private val center: TimerCenter,
     private val repository: ProductivityRepository,
-    private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(TimerUiState())
-    val uiState: StateFlow<TimerUiState> = _uiState.asStateFlow()
+    private val editor = MutableStateFlow(timerEditStateFromMillis(center.state.value.timerDefaultMillis))
+
+    val uiState: StateFlow<TimerUiState> = combine(center.state, editor) { timers, editor ->
+        TimerUiState(timers.timer, editor)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, TimerUiState(center.state.value.timer, editor.value))
 
     init {
+        if (!center.hasSavedTimers) {
+            viewModelScope.launch { center.setTimerDefault(repository.settings.first().timerDefaultMillis) }
+        }
         viewModelScope.launch {
-            repository.settings.collect { settings ->
-                _uiState.value = _uiState.value.let { current ->
-                    val shouldReplaceTimer = !current.timer.isRunning && current.timer.remainingMillis == current.defaultMillis
-                    current.copy(
-                        defaultMillis = settings.timerDefaultMillis,
-                        editor = if (shouldReplaceTimer) {
-                            timerEditStateFromMillis(settings.timerDefaultMillis)
-                        } else {
-                            current.editor
-                        },
-                        timer = if (shouldReplaceTimer) {
-                            TimerCalculator.reset(settings.timerDefaultMillis)
-                        } else {
-                            current.timer
-                        },
-                    )
-                }
+            // Another app may have started a timer of its own length.
+            center.state.map { it.timerDefaultMillis }.distinctUntilChanged().collect {
+                editor.value = timerEditStateFromMillis(it)
             }
         }
-        viewModelScope.launch { runTicker() }
     }
 
-    fun setDurationMinutes(minutes: Int) {
-        val duration = minutes.coerceAtLeast(1) * 60_000L
-        _uiState.value = _uiState.value.copy(
-            timer = TimerCalculator.reset(duration),
-            defaultMillis = duration,
-            editor = timerEditStateFromMillis(duration),
-            showCompletionAlert = false,
-        )
-        viewModelScope.launch { repository.setTimerDefaultMillis(duration) }
+    fun setEditorMinutes(minutes: Int) {
+        editor.value = timerEditStateFromMillis(minutes.coerceAtLeast(1) * 60_000L)
     }
 
     fun adjustEditor(segment: TimerSegment, delta: Int) {
-        _uiState.value = _uiState.value.let { current ->
-            current.copy(editor = current.editor.adjust(segment, delta))
-        }
+        editor.value = editor.value.adjust(segment, delta)
     }
 
-    fun applyEditorDuration() {
-        _uiState.value = _uiState.value.let { current ->
-            val duration = current.editor.toMillis().coerceAtLeast(1_000L)
-            current.copy(
-                timer = TimerCalculator.reset(duration),
-                defaultMillis = duration,
-                editor = timerEditStateFromMillis(duration),
-                showCompletionAlert = false,
-            )
-        }
-        viewModelScope.launch { repository.setTimerDefaultMillis(_uiState.value.defaultMillis) }
-    }
-
-    fun startOrResume() {
-        val now = clock.millis()
-        _uiState.value = _uiState.value.let { current ->
-            val nextTimer = if (current.timer.remainingMillis == current.timer.durationMillis) {
-                TimerCalculator.start(current.editor.toMillis().coerceAtLeast(1_000L), now)
-            } else {
-                TimerCalculator.resume(current.timer, now)
-            }
-            current.copy(timer = nextTimer, showCompletionAlert = false)
-        }
-    }
-
-    fun pause() {
-        _uiState.value = _uiState.value.let {
-            val paused = TimerCalculator.pause(it.timer, clock.millis())
-            it.copy(
-                timer = paused,
-                editor = timerEditStateFromMillis(paused.remainingMillis),
-            )
-        }
-    }
-
-    fun reset() {
-        _uiState.value = _uiState.value.let {
-            it.copy(
-                timer = TimerCalculator.reset(it.defaultMillis),
-                editor = timerEditStateFromMillis(it.defaultMillis),
-                showCompletionAlert = false,
-            )
-        }
-    }
-
-    fun dismissAlert() {
-        _uiState.value = _uiState.value.copy(showCompletionAlert = false)
-    }
-
-    private suspend fun runTicker() {
-        while (true) {
-            delay(250L)
-            val current = _uiState.value
-            if (current.timer.isRunning) {
-                val ticked = TimerCalculator.tick(current.timer, clock.millis())
-                _uiState.value = current.copy(
-                    timer = ticked,
-                    editor = if (ticked.isComplete) timerEditStateFromMillis(current.defaultMillis) else current.editor,
-                    showCompletionAlert = ticked.isComplete || current.showCompletionAlert,
-                )
-            }
-        }
-    }
+    fun start() = center.startTimer(editor.value.toMillis().coerceAtLeast(1_000L))
+    fun pause() = center.pauseTimer()
+    fun resume() = center.resumeTimer()
+    fun restart() = center.restartTimer()
+    fun addMinute() = center.addTimerMinute()
+    fun reset() = center.resetTimer()
 }
 
 private fun timerEditStateFromMillis(millis: Long): TimerEditState {
@@ -141,62 +70,24 @@ private fun timerEditStateFromMillis(millis: Long): TimerEditState {
     return TimerEditState(hours, minutes, seconds)
 }
 
-data class StopwatchUiState(
-    val stopwatch: StopwatchState = StopwatchState(),
-)
+class StopwatchViewModel(private val center: TimerCenter) : ViewModel() {
 
-class StopwatchViewModel(
-    private val clock: Clock = Clock.systemDefaultZone(),
-) : ViewModel() {
+    val uiState: StateFlow<StopwatchState> = center.state.map { it.stopwatch }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, center.state.value.stopwatch)
 
-    private val _uiState = MutableStateFlow(StopwatchUiState())
-    val uiState: StateFlow<StopwatchUiState> = _uiState.asStateFlow()
-
-    init {
-        viewModelScope.launch { runTicker() }
-    }
-
-    fun startOrPause() {
-        val now = clock.millis()
-        _uiState.value = _uiState.value.let { current ->
-            val next = if (current.stopwatch.isRunning) {
-                StopwatchCalculator.pause(current.stopwatch, now)
-            } else {
-                StopwatchCalculator.start(current.stopwatch, now)
-            }
-            current.copy(stopwatch = next)
-        }
-    }
-
-    fun lap() {
-        _uiState.value = _uiState.value.let {
-            it.copy(stopwatch = StopwatchCalculator.lap(it.stopwatch, clock.millis()))
-        }
-    }
-
-    fun reset() {
-        _uiState.value = StopwatchUiState(StopwatchCalculator.reset())
-    }
-
-    private suspend fun runTicker() {
-        while (true) {
-            delay(100L)
-            val current = _uiState.value
-            if (current.stopwatch.isRunning) {
-                _uiState.value = current.copy(
-                    stopwatch = StopwatchCalculator.tick(current.stopwatch, clock.millis()),
-                )
-            }
-        }
-    }
+    fun startOrPause() = center.toggleStopwatch()
+    fun lap() = center.lapStopwatch()
+    fun reset() = center.resetStopwatch()
 }
 
 data class CountdownUiState(
     val targets: List<CountdownTarget> = emptyList(),
     val selectedTarget: CountdownTarget? = null,
     val remaining: CountdownRemaining = CountdownRemaining(0, 0, 0, 0, false),
-    val titleDraft: String = "",
-    val dateDraft: String = "",
+    /** Days left for each target, by id. */
+    val daysLeft: Map<String, Long> = emptyMap(),
+    /** False until the saved targets are read, so "no target" doesn't flash up at the start. */
+    val isLoaded: Boolean = false,
 )
 
 class CountdownViewModel(
@@ -204,7 +95,7 @@ class CountdownViewModel(
     private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
-    private var settings = ProductivitySettings()
+    private var settings: ProductivitySettings? = null
     private val _uiState = MutableStateFlow(CountdownUiState())
     val uiState: StateFlow<CountdownUiState> = _uiState.asStateFlow()
 
@@ -217,31 +108,20 @@ class CountdownViewModel(
         }
         viewModelScope.launch {
             while (true) {
-                delay(1_000L)
+                delay(1_000L - clock.millis() % 1_000L)
                 rebuild()
             }
         }
     }
 
-    fun setTitleDraft(value: String) {
-        _uiState.value = _uiState.value.copy(titleDraft = value.take(30))
-    }
-
-    fun setDateDraft(value: String) {
-        _uiState.value = _uiState.value.copy(dateDraft = value.take(10))
-    }
-
-    fun addDraftTarget() {
-        val title = _uiState.value.titleDraft.ifBlank { "Custom Event" }
-        val date = runCatching { LocalDate.parse(_uiState.value.dateDraft) }.getOrNull() ?: return
+    fun addTarget(title: String, date: LocalDate) {
         val target = CountdownTarget(
             id = "custom_${UUID.randomUUID()}",
-            title = title,
+            title = title.trim().take(30),
             date = date,
             isPreset = false,
         )
         viewModelScope.launch { repository.saveCountdownTarget(target) }
-        _uiState.value = _uiState.value.copy(titleDraft = "", dateDraft = "")
     }
 
     fun selectTarget(id: String) {
@@ -258,109 +138,48 @@ class CountdownViewModel(
         }
     }
 
+    fun restorePresets() {
+        viewModelScope.launch { repository.restorePresets() }
+    }
+
     private fun rebuild() {
-        val now = LocalDateTime.now(clock)
-        val presets = (CountdownPresets.forYear(now.year) + CountdownPresets.forYear(now.year + 1))
-            .distinctBy { it.id }
-        val dedupedPresets = presets
-            .groupBy { it.id.substringBeforeLast("_") }
-            .mapNotNull { (baseKey, list) ->
-                if (settings.hiddenPresetKeys.contains(baseKey)) return@mapNotNull null
-                list.firstOrNull { !it.date.isBefore(now.toLocalDate()) }
-                    ?: list.maxByOrNull { it.date }
-            }
-            .sortedBy { it.date }
-        val allTargets = (dedupedPresets + settings.countdownTargets)
-            .distinctBy { it.id }
-            .sortedBy { it.date }
-        val selected = allTargets.firstOrNull { it.id == settings.selectedCountdownId }
-            ?: allTargets.firstOrNull { !it.date.atStartOfDay().isBefore(now) }
-            ?: allTargets.firstOrNull()
-        val remaining = selected?.let { CountdownCalculator.remaining(now, it.date.atStartOfDay()) }
-            ?: CountdownRemaining(0, 0, 0, 0, false)
-        _uiState.value = _uiState.value.copy(
-            targets = allTargets,
+        // The device may have moved to another time zone since the start.
+        val now = LocalDateTime.ofInstant(clock.instant(), ZoneId.systemDefault())
+        val (targets, selected) = CountdownSelection.of(settings ?: return, now)
+        _uiState.value = CountdownUiState(
+            targets = targets,
             selectedTarget = selected,
-            remaining = remaining,
+            remaining = selected?.let { CountdownCalculator.remaining(now, it.date.atStartOfDay()) }
+                ?: CountdownRemaining(0, 0, 0, 0, false),
+            daysLeft = targets.associate { it.id to CountdownCalculator.remaining(now, it.date.atStartOfDay()).days },
+            isLoaded = true,
         )
     }
 }
 
-data class PomodoroUiState(
-    val state: PomodoroState = PomodoroEngine.initial(PomodoroSettings()),
-    val settings: PomodoroSettings = PomodoroSettings(),
-)
-
 class PomodoroViewModel(
+    private val center: TimerCenter,
     private val repository: ProductivityRepository,
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val doNotDisturb: DoNotDisturb,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(PomodoroUiState())
-    val uiState: StateFlow<PomodoroUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<PomodoroState> = center.state.map { it.pomodoro }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, center.state.value.pomodoro)
 
     init {
-        viewModelScope.launch {
-            repository.settings.collect { settings ->
-                _uiState.value = _uiState.value.let { current ->
-                    if (!current.state.timer.isRunning) {
-                        PomodoroUiState(PomodoroEngine.initial(settings.pomodoroSettings), settings.pomodoroSettings)
-                    } else {
-                        current.copy(settings = settings.pomodoroSettings)
-                    }
-                }
-            }
-        }
-        viewModelScope.launch { runTicker() }
-    }
-
-    fun startOrPause() {
-        val now = clock.millis()
-        _uiState.value = _uiState.value.let { current ->
-            val timer = if (current.state.timer.isRunning) {
-                TimerCalculator.pause(current.state.timer, now)
-            } else {
-                TimerCalculator.resume(current.state.timer, now)
-            }
-            current.copy(state = current.state.copy(timer = timer, showCompletionAlert = false))
+        if (!center.hasSavedTimers) {
+            viewModelScope.launch { center.setPomodoroSettings(repository.settings.first().pomodoroSettings) }
         }
     }
 
-    fun skip() {
-        _uiState.value = _uiState.value.let {
-            it.copy(state = PomodoroEngine.completeCurrent(it.state, it.settings))
-        }
-    }
+    val isDoNotDisturbOn: StateFlow<Boolean> = doNotDisturb.isOn
+    val canUseDoNotDisturb: Boolean get() = doNotDisturb.hasAccess
+    fun setDoNotDisturb(wanted: Boolean) = doNotDisturb.setWanted(wanted, center.state.value)
 
-    fun reset() {
-        _uiState.value = _uiState.value.let {
-            it.copy(state = PomodoroEngine.reset(it.settings))
-        }
-    }
-
-    fun dismissAlert() {
-        _uiState.value = _uiState.value.let {
-            it.copy(state = it.state.copy(showCompletionAlert = false))
-        }
-    }
-
-    fun setSettings(settings: PomodoroSettings) {
-        viewModelScope.launch { repository.setPomodoroSettings(settings) }
-    }
-
-    private suspend fun runTicker() {
-        while (true) {
-            delay(250L)
-            val current = _uiState.value
-            if (current.state.timer.isRunning) {
-                val ticked = TimerCalculator.tick(current.state.timer, clock.millis())
-                val nextState = if (ticked.isComplete) {
-                    PomodoroEngine.completeCurrent(current.state.copy(timer = ticked), current.settings)
-                } else {
-                    current.state.copy(timer = ticked)
-                }
-                _uiState.value = current.copy(state = nextState)
-            }
-        }
-    }
+    fun startOrPause() = center.togglePomodoro()
+    fun skip() = center.skipPomodoro()
+    fun reset() = center.resetPomodoro()
+    fun dismissAlert() = center.dismissPomodoroAlert()
+    fun setFocusMinutes(minutes: Int) =
+        center.setPomodoroSettings(center.state.value.pomodoroSettings.copy(focusMinutes = minutes))
 }

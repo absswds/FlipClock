@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react';
 import type { ClockTheme } from '../logic/themes';
 import type { PomodoroState, PomodoroSettings } from '../logic/productivityModels';
 import type { Lang } from '../logic/i18n';
-import { t } from '../logic/i18n';
+import { formatMinutes, t } from '../logic/i18n';
 import { formatDuration } from '../logic/formatDuration';
-import { alertComplete } from '../logic/notify';
-import FlipDurationDisplay from './FlipDurationDisplay';
+import { alertComplete, stopChime } from '../logic/notify';
+import { Controls, FlipStage, TickRuler, ToolPage } from './ToolKit';
 
 interface PomodoroScreenProps {
   theme: ClockTheme;
@@ -13,119 +13,79 @@ interface PomodoroScreenProps {
   onStart: () => void;
   onPause: () => void;
   onReset: () => void;
+  onSkip: () => void;
   onDismissAlert: () => void;
   onUpdateSettings: (s: PomodoroSettings) => void;
   lang: Lang;
 }
 
+const FOCUS_LABELS = [5, 15, 25, 30, 45, 60].map((m) => ({ at: m / 60, text: String(m) }));
+const SESSIONS_PER_ROUND = 4;
 
 export default function PomodoroScreen({
-  theme, state, onStart, onPause, onReset, onDismissAlert, onUpdateSettings, lang,
+  theme, state, onStart, onPause, onReset, onSkip, onDismissAlert, onUpdateSettings, lang,
 }: PomodoroScreenProps) {
-  const text = formatDuration(state.timer.remainingMillis);
-  const isFocus = state.mode === 'FOCUS';
+  const { mode, timer, completedFocusSessions, showCompletionAlert } = state;
+  const isFocus = mode === 'FOCUS';
+  // `mode` has already moved on to the next phase when the alert shows:
+  // now in FOCUS means a break just ended, now in a break means focus just ended.
+  const alertText = t(lang, isFocus ? 'breakDone' : 'focusDone');
 
   const wasAlert = useRef(false);
   useEffect(() => {
-    if (state.showCompletionAlert && !wasAlert.current) {
-      wasAlert.current = true;
-      const title = state.mode === 'FOCUS' ? t(lang, 'focusDone') : t(lang, 'breakDone');
-      alertComplete(title, '');
-    }
-    if (!state.showCompletionAlert) wasAlert.current = false;
-  }, [state.showCompletionAlert, state.mode, lang]);
-  const modeLabel = isFocus ? t(lang, 'focusMode') : state.mode === 'SHORT_BREAK' ? t(lang, 'shortBreak') : t(lang, 'longBreak');
+    if (showCompletionAlert && !wasAlert.current) alertComplete(alertText, '');
+    wasAlert.current = showCompletionAlert;
+  }, [showCompletionAlert, alertText]);
+
+  const { isRunning, remainingMillis, durationMillis } = timer;
+  const isPaused = !isRunning && remainingMillis < durationMillis;
+  const isEditing = isFocus && !isRunning && !isPaused;
+  const minutes = Math.round(durationMillis / 60_000);
+  // A long break fills the round; the marks start over with the next focus session.
+  const doneInRound = mode === 'LONG_BREAK' ? SESSIONS_PER_ROUND : completedFocusSessions % SESSIONS_PER_ROUND;
 
   return (
-    <div className="page-panel" style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 'clamp(8px, 2vh, 18px)', padding: '2vw 2vw max(80px, 10vh) 2vw' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{
-          padding: '3px 12px', borderRadius: 12,
-          background: isFocus ? `${theme.accent}33` : `${theme.signature}22`,
-          color: isFocus ? theme.accent : theme.signature,
-          fontSize: 'clamp(10px, 1.3vw, 14px)', fontWeight: 600,
-        }}>
-          {modeLabel}
-        </span>
-        <span style={{ color: theme.signature, fontSize: 'clamp(10px, 1.1vw, 12px)' }}>
-          #{state.completedFocusSessions} {t(lang, 'completed')}
-        </span>
-      </div>
-
-      {state.showCompletionAlert && (
-        <div
-          onClick={state.mode === 'FOCUS' ? onDismissAlert : () => { onDismissAlert(); onStart(); }}
-          style={{
-            padding: '10px 24px', borderRadius: 8, background: theme.accent,
-            color: theme.background, fontWeight: 700,
-            fontSize: 'clamp(14px, 2vw, 20px)', cursor: 'pointer',
-            animation: 'pulse 1s ease-in-out infinite',
-          }}
-        >
-          {state.mode === 'FOCUS' ? t(lang, 'focusDone') : t(lang, 'breakDone')}
-        </div>
-      )}
-
-      {!state.showCompletionAlert && (
-        <div style={{ flex: 1, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <FlipDurationDisplay text={text} theme={theme} />
-        </div>
-      )}
-
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-        {!state.timer.isRunning ? (
-          <>
-            <Btn theme={theme} onClick={onStart} primary>{t(lang, 'start')}</Btn>
-            <Btn theme={theme} onClick={onReset}>{t(lang, 'reset')}</Btn>
-          </>
-        ) : (
-          <Btn theme={theme} onClick={onPause} primary>{t(lang, 'pause')}</Btn>
-        )}
-      </div>
-
-      {!state.timer.isRunning && state.mode === 'FOCUS' && (
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
-          {[15, 25, 30, 45, 60].map((m) => (
-            <button
-              key={m}
-              className="soft-button"
-              onClick={() => {
-                onUpdateSettings({ focusMinutes: m, shortBreakMinutes: 5, longBreakMinutes: 15 });
-                onReset();
-              }}
-              style={{
-                padding: '3px 10px', borderRadius: 5,
-                border: `1px solid ${theme.date}`, background: 'transparent',
-                color: theme.signature, cursor: 'pointer',
-                fontSize: 'clamp(9px, 1.1vw, 12px)',
-              }}
-            >
-              {m}{t(lang, 'day') === 'd' ? 'm' : '分'}
-            </button>
+    <ToolPage>
+      <header className="tool-header">
+        {showCompletionAlert
+          ? <button type="button" className="tool-alert" onClick={onDismissAlert}>{alertText}</button>
+          : <h1>{t(lang, isFocus ? 'focusMode' : mode === 'SHORT_BREAK' ? 'shortBreak' : 'longBreak')}</h1>}
+        <div className="tool-sessions" role="img" aria-label={`${completedFocusSessions} ${t(lang, 'completed')}`}>
+          {Array.from({ length: SESSIONS_PER_ROUND }, (_, i) => (
+            <span key={i} className={i < doneInRound ? 'done' : isFocus && i === doneInRound ? 'current' : undefined} />
           ))}
         </div>
-      )}
-    </div>
-  );
-}
+      </header>
 
-function Btn({ theme, onClick, primary, children }: { theme: ClockTheme; onClick: () => void; primary?: boolean; children: React.ReactNode }) {
-  return (
-    <button
-      className="soft-button"
-      onClick={onClick}
-      style={{
-        padding: '10px 28px',
-        borderRadius: 8,
-        border: primary ? 'none' : `1px solid ${theme.date}`,
-        background: primary ? theme.accent : 'transparent',
-        color: primary ? theme.background : theme.digit,
-        fontWeight: primary ? 700 : 400,
-        fontSize: 'clamp(12px, 1.5vw, 16px)',
-        cursor: 'pointer',
-      }}
-    >
-      {children}
-    </button>
+      <FlipStage text={formatDuration(remainingMillis, false)} theme={theme}>
+        {isEditing ? (
+          <TickRuler
+            value={minutes / 60}
+            labels={FOCUS_LABELS}
+            input={{
+              label: t(lang, 'focusMode'),
+              value: minutes,
+              valueText: formatMinutes(lang, minutes),
+              step: 5,
+              min: 5,
+              onChange: (focusMinutes) => onUpdateSettings({ focusMinutes, shortBreakMinutes: 5, longBreakMinutes: 15 }),
+            }}
+          />
+        ) : (
+          <TickRuler
+            value={remainingMillis / durationMillis}
+            labels={[{ at: 0, text: '0' }, { at: 1, text: String(minutes) }]}
+          />
+        )}
+      </FlipStage>
+
+      <Controls
+        icon={isRunning ? 'pause' : 'play'}
+        label={t(lang, isRunning ? 'pause' : isPaused ? 'resume' : 'start')}
+        onClick={isRunning ? onPause : () => { stopChime(); onStart(); }}
+        left={{ label: t(lang, 'reset'), onClick: () => { stopChime(); onReset(); } }}
+        right={{ label: t(lang, 'skip'), onClick: () => { stopChime(); onSkip(); } }}
+      />
+    </ToolPage>
   );
 }

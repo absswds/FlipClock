@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import ClockScreen from './ClockScreen';
 import type { ClockUiState } from '../logic/buildState';
+import type { ThemeId } from '../logic/i18n';
 
 class ResizeObserverStub {
   observe() {}
@@ -11,7 +12,7 @@ class ResizeObserverStub {
 
 globalThis.ResizeObserver = ResizeObserverStub as typeof ResizeObserver;
 
-function makeState(themeId: string): ClockUiState {
+function makeState(themeId: ThemeId): ClockUiState {
   return {
     hourDigits: [1, 9],
     minuteDigits: [2, 2],
@@ -25,43 +26,23 @@ function makeState(themeId: string): ClockUiState {
     signatureFontSize: 22,
     theme: {
       id: themeId,
-      displayName: 'Theme',
-      displayNameEn: 'Theme',
-      displayNameJa: 'Theme',
       background: '#ffffff',
-      cardTop: '#f8f3ea',
-      cardBottom: '#ece3d4',
-      cardEdge: '#d7c9b6',
-      cardEdgeShadow: 'rgba(0,0,0,0.12)',
+      card: '#fffdf8',
       digit: '#26231f',
-      hinge: '#8b7b67',
-      hingeShadow: 'rgba(0,0,0,0.08)',
-      bevel: 'rgba(255,255,255,0.7)',
-      topHighlight: 'rgba(255,255,255,0.6)',
       date: '#7c6f61',
       signature: '#8c7c68',
       accent: '#7b5a35',
+      outline: '#d7c9b6',
     },
   };
 }
 
 describe('ClockScreen', () => {
-  it('uses the paper desk layout accents for the paper desk theme', () => {
-    const { container } = render(
-      <ClockScreen state={makeState('paper_desk')} onLongPress={vi.fn()} />,
-    );
+  it('shows the date, the signature and, on a 12-hour clock, AM or PM', () => {
+    render(<ClockScreen state={{ ...makeState('paper_desk'), amPm: 'PM' }} onLongPress={vi.fn()} />);
 
-    expect(container.querySelector('.paper-clock-screen')).not.toBeNull();
-    expect(container.querySelector('.paper-date-rail')).not.toBeNull();
-    expect(container.querySelector('.paper-signature-chip')).not.toBeNull();
-  });
-
-  it('keeps the classic centered signature layout for non-paper themes', () => {
-    const { container } = render(
-      <ClockScreen state={makeState('classic_black')} onLongPress={vi.fn()} />,
-    );
-
-    expect(container.querySelector('.paper-clock-screen')).toBeNull();
+    expect(screen.getByText('Tuesday, December 28, 2021')).toBeTruthy();
+    expect(screen.getByText('PM')).toBeTruthy();
     expect(screen.getByText('Whoever is happy will make others happy too.')).toBeTruthy();
   });
 
