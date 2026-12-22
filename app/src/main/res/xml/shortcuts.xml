@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "destination" is the name of an AppDestination. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_timer"
+        android:shortcutId="timer"
+        android:shortcutShortLabel="@string/shortcut_timer">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.binbi.flipclock.MainActivity"
+            android:targetPackage="com.binbi.flipclock">
+            <extra
+                android:name="destination"
+                android:value="Timer" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_stopwatch"
+        android:shortcutId="stopwatch"
+        android:shortcutShortLabel="@string/shortcut_stopwatch">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.binbi.flipclock.MainActivity"
+            android:targetPackage="com.binbi.flipclock">
+            <extra
+                android:name="destination"
+                android:value="Stopwatch" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_focus"
+        android:shortcutId="pomodoro"
+        android:shortcutShortLabel="@string/shortcut_focus">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.binbi.flipclock.MainActivity"
+            android:targetPackage="com.binbi.flipclock">
+            <extra
+                android:name="destination"
+                android:value="Pomodoro" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_countdown"
+        android:shortcutId="countdown"
+        android:shortcutShortLabel="@string/shortcut_countdown">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.binbi.flipclock.MainActivity"
+            android:targetPackage="com.binbi.flipclock">
+            <extra
+                android:name="destination"
+                android:value="Countdown" />
+        </intent>
+    </shortcut>
+</shortcuts>

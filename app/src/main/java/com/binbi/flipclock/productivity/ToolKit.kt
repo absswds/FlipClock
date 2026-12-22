@@ -1,13 +1,28 @@
 package com.binbi.flipclock.productivity
 
+import android.os.Build
+import android.view.HapticFeedbackConstants
+import android.view.View
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,177 +31,88 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.binbi.flipclock.ui.theme.ClockTheme
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
-// Shared building blocks of the timer, stopwatch, countdown, focus and settings screens.
-// Same design as web/src/components/ToolKit.tsx: one hero per screen, one red mark, no outlined boxes.
+// Shared building blocks of the timer, stopwatch, countdown and focus screens: flip cards as the
+// hero, a ruler with a red hand below them, and Material 3 for the rest.
 
-/** Colours for everything around the flip cards. */
-@Immutable
-data class ToolColors(
-    val isLight: Boolean,
-    val background: Color,
-    /** The digits' colour, also used for main buttons and selected options. */
-    val ink: Color,
-    val text: Color,
-    val textSoft: Color,
-    val panel: Color,
-    /** A faint fill, and a slightly stronger hairline. */
-    val quiet: Color,
-    val line: Color,
-    /** The red of a clock's second hand. */
-    val mark: Color,
-)
-
-fun toolColors(theme: ClockTheme): ToolColors {
-    val isLight = theme.background.luminance() > 0.5f
-    return ToolColors(
-        isLight = isLight,
-        background = theme.background,
-        ink = theme.digit,
-        text = if (isLight) Color(0xFF2D241B) else Color(0xFFF4F4F5),
-        textSoft = theme.date,
-        panel = if (isLight) theme.cardTop else Color(0xFF17171A),
-        quiet = theme.digit.copy(alpha = 0.07f),
-        line = theme.digit.copy(alpha = 0.12f),
-        mark = when {
-            isLight -> Color(0xFFCF3A22)
-            // Dimmer on the night theme, which is meant for a dark room.
-            theme.id == "pure_black" -> Color(0xFFC2452F)
-            else -> Color(0xFFFF5A3C)
-        },
-    )
-}
-
-/** Gives dialogs, text fields and sliders the clock theme's colours. */
-@Composable
-fun ToolTheme(colors: ToolColors, content: @Composable () -> Unit) {
-    val base = if (colors.isLight) lightColorScheme() else darkColorScheme()
-    // MaterialTheme would also change the default text style, which the flip cards rely on.
-    val textStyle = LocalTextStyle.current
-    val quietPanel = colors.quiet.compositeOver(colors.panel)
-    MaterialTheme(
-        colorScheme = base.copy(
-            primary = colors.ink,
-            onPrimary = colors.background,
-            primaryContainer = colors.ink,
-            onPrimaryContainer = colors.background,
-            secondaryContainer = colors.ink,
-            onSecondaryContainer = colors.background,
-            background = colors.background,
-            onBackground = colors.text,
-            surface = colors.panel,
-            onSurface = colors.text,
-            onSurfaceVariant = colors.textSoft,
-            surfaceVariant = quietPanel,
-            surfaceContainer = colors.panel,
-            surfaceContainerHigh = colors.panel,
-            surfaceContainerHighest = quietPanel,
-            outline = colors.textSoft,
-            outlineVariant = colors.line,
-            error = colors.mark,
-        ),
-    ) {
-        CompositionLocalProvider(LocalTextStyle provides textStyle, content = content)
-    }
-}
-
-/** Space the screens leave free for the floating mode bar. */
-val ModeBarSpace = 84.dp
-
-/** The size of the screen a tool is laid out in. */
+/** The room a tool is laid out in, without the bars around it. */
 @Immutable
 data class ToolSize(val width: Dp, val height: Dp) {
     /** A phone on its side. */
-    val isShort: Boolean get() = height < 500.dp
-    val isWide: Boolean get() = width >= 720.dp || (isShort && width >= 600.dp)
+    val isShort: Boolean get() = height < 480.dp
+    val isWide: Boolean get() = width >= 680.dp || (isShort && width >= 520.dp)
 }
 
 /** Centres its content, and scrolls when it doesn't fit. */
 @Composable
 fun ToolSurface(
-    theme: ClockTheme,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.(ToolSize, ToolColors) -> Unit,
+    bottomSpace: Dp = 24.dp,
+    content: @Composable ColumnScope.(ToolSize) -> Unit,
 ) {
-    val colors = remember(theme) { toolColors(theme) }
-    ToolTheme(colors) {
-        BoxWithConstraints(
-            modifier
-                .fillMaxSize()
-                .background(theme.background)
-                .systemBarsPadding(),
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val size = ToolSize(maxWidth, maxHeight)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = if (size.isShort) 8.dp else bottomSpace),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(
+                if (size.isShort) 8.dp else 32.dp,
+                Alignment.CenterVertically,
+            ),
         ) {
-            val size = ToolSize(maxWidth, maxHeight)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight)
-                    .padding(horizontal = 20.dp)
-                    .padding(
-                        top = if (size.isShort) 8.dp else 24.dp,
-                        bottom = if (size.isShort) 64.dp else ModeBarSpace,
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(
-                    if (size.isShort) 8.dp else 32.dp,
-                    Alignment.CenterVertically,
-                ),
-            ) {
-                content(size, colors)
-            }
+            content(size)
         }
     }
 }
@@ -236,16 +162,43 @@ fun rulerValueAt(fraction: Float, step: Int, min: Int): Int =
 @Composable
 fun TickRuler(
     value: Float,
-    colors: ToolColors,
     modifier: Modifier = Modifier,
     labels: List<RulerLabel> = emptyList(),
     notches: List<Float> = emptyList(),
     input: RulerInput? = null,
 ) {
     val measurer = rememberTextMeasurer()
-    val at = value.coerceIn(0f, 1f)
+    val view = LocalView.current
+    val colors = MaterialTheme.colorScheme
+    val labelStyle = MaterialTheme.typography.labelLarge.copy(color = colors.onSurfaceVariant)
     val current by rememberUpdatedState(input)
     val inset = 12.dp
+
+    val hand = remember { Animatable(value.coerceIn(0f, 1f)) }
+    LaunchedEffect(value, input != null) {
+        val target = value.coerceIn(0f, 1f)
+        // Time flows evenly; anything else (a tap, a reset, the start of a new minute) springs.
+        if (input == null && abs(target - hand.value) < 0.03f) {
+            hand.animateTo(target, tween(durationMillis = 260, easing = LinearEasing))
+        } else {
+            hand.animateTo(target, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow))
+        }
+    }
+    var isDragging by remember { mutableStateOf(false) }
+    val knobRadius by animateDpAsState(
+        targetValue = if (input == null) 0.dp else if (isDragging) 11.dp else 7.dp,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium),
+        label = "knob",
+    )
+
+    fun moveTo(x: Float, width: Float, insetPx: Float) {
+        val ruler = current ?: return
+        val next = rulerValueAt((x - insetPx) / (width - 2 * insetPx), ruler.step, ruler.min)
+        if (next != ruler.value) {
+            view.performTick()
+            ruler.onChange(next)
+        }
+    }
 
     val interaction = if (input == null) {
         Modifier
@@ -260,19 +213,22 @@ fun TickRuler(
                 }
             }
             .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    current?.moveTo(offset.x, size.width.toFloat(), inset.toPx())
-                }
+                detectTapGestures { offset -> moveTo(offset.x, size.width.toFloat(), inset.toPx()) }
             }
             .pointerInput(Unit) {
-                detectHorizontalDragGestures { change, _ ->
+                detectHorizontalDragGestures(
+                    onDragStart = { isDragging = true },
+                    onDragEnd = { isDragging = false },
+                    onDragCancel = { isDragging = false },
+                ) { change, _ ->
                     change.consume()
-                    current?.moveTo(change.position.x, size.width.toFloat(), inset.toPx())
+                    moveTo(change.position.x, size.width.toFloat(), inset.toPx())
                 }
             }
     }
 
     Canvas(modifier.fillMaxWidth().height(72.dp).then(interaction)) {
+        val at = hand.value
         val left = inset.toPx()
         val span = size.width - 2 * left
         val top = 12.dp.toPx()
@@ -281,125 +237,150 @@ fun TickRuler(
         for (i in 0..TICKS) {
             val fraction = i / TICKS.toFloat()
             drawRect(
-                color = colors.ink,
-                alpha = if (fraction <= at + 1e-4f) 0.85f else 0.22f,
+                color = colors.onSurface,
+                alpha = if (fraction <= at + 1e-3f) 0.85f else 0.22f,
                 topLeft = Offset(left + span * fraction - tickWidth / 2, top),
                 size = Size(tickWidth, (if (i % 5 == 0) 19.dp else 11.dp).toPx()),
             )
         }
         notches.forEach {
-            drawCircle(colors.mark, radius = 2.5.dp.toPx(), center = Offset(left + span * it, top - 7.dp.toPx()))
+            drawCircle(colors.tertiary, radius = 2.5.dp.toPx(), center = Offset(left + span * it, top - 7.dp.toPx()))
         }
 
-        val hand = left + span * at
+        val x = left + span * at
         drawRoundRect(
-            color = colors.mark,
-            topLeft = Offset(hand - 1.5.dp.toPx(), top - 6.dp.toPx()),
+            color = colors.tertiary,
+            topLeft = Offset(x - 1.5.dp.toPx(), top - 6.dp.toPx()),
             size = Size(3.dp.toPx(), 32.dp.toPx()),
             cornerRadius = CornerRadius(1.5.dp.toPx()),
         )
-        if (input != null) {
-            drawCircle(colors.mark, radius = 6.5.dp.toPx(), center = Offset(hand, top + 25.dp.toPx()))
-        }
+        drawCircle(colors.tertiary, radius = knobRadius.toPx(), center = Offset(x, top + 25.dp.toPx()))
 
         labels.forEach { label ->
-            val text = measurer.measure(label.text, TextStyle(color = colors.textSoft, fontSize = 13.sp))
+            val text = measurer.measure(label.text, labelStyle)
             // Long labels at the ends may not stick out past the cards.
-            val x = (left + span * label.at - text.size.width / 2f)
+            val textX = (left + span * label.at - text.size.width / 2f)
                 .coerceIn(0f, (size.width - text.size.width).coerceAtLeast(0f))
-            drawText(text, topLeft = Offset(x, top + 38.dp.toPx()))
+            drawText(text, topLeft = Offset(textX, top + 38.dp.toPx()))
         }
     }
 }
 
-private fun RulerInput.moveTo(x: Float, width: Float, inset: Float) {
-    val next = rulerValueAt((x - inset) / (width - 2 * inset), step, min)
-    if (next != value) onChange(next)
-}
-
 @Immutable
-data class SideAction(val label: String, val enabled: Boolean = true, val onClick: () -> Unit)
+data class SideAction(
+    val icon: ImageVector,
+    val label: String,
+    val enabled: Boolean = true,
+    val onClick: () -> Unit,
+)
 
-/** One round button in the middle, quiet words on either side. */
+/**
+ * The main button, with a smaller one on either side. The main button is round at rest and turns
+ * into a rounded square while something is running.
+ */
 @Composable
 fun Controls(
     icon: ImageVector,
     label: String,
-    colors: ToolColors,
+    isRunning: Boolean,
     size: ToolSize,
     onClick: () -> Unit,
     enabled: Boolean = true,
     left: SideAction? = null,
     right: SideAction? = null,
 ) {
-    Row(
-        modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SideButton(left, colors, Modifier.weight(1f))
-        Box(
-            modifier = Modifier
-                .alpha(if (enabled) 1f else 0.3f)
-                .size(if (size.isShort) 56.dp else 76.dp)
-                .clip(CircleShape)
-                .background(colors.ink)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-            contentAlignment = Alignment.Center,
+    val view = LocalView.current
+    val buttonSize = if (size.isShort) 72.dp else 96.dp
+    val interactions = remember { MutableInteractionSource() }
+    val isPressed by interactions.collectIsPressedAsState()
+    val corner by animateFloatAsState(
+        targetValue = if (isPressed) 0.2f else if (isRunning) 0.3f else 0.5f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
+        label = "corner",
+    )
+
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (size.isShort) 16.dp else 28.dp)) {
+        SideButton(left)
+        FilledIconButton(
+            onClick = {
+                view.performConfirm()
+                onClick()
+            },
+            modifier = Modifier.size(buttonSize),
+            enabled = enabled,
+            shape = RoundedCornerShape((corner * 100).coerceIn(0f, 50f).roundToInt()),
+            interactionSource = interactions,
         ) {
-            Icon(icon, contentDescription = label, tint = colors.background, modifier = Modifier.size(34.dp))
+            AnimatedContent(
+                targetState = icon to label,
+                transitionSpec = {
+                    (fadeIn(tween(160)) + scaleIn(initialScale = 0.5f)) togetherWith
+                        (fadeOut(tween(100)) + scaleOut(targetScale = 0.5f))
+                },
+                label = "icon",
+            ) { (image, description) ->
+                Icon(image, contentDescription = description, modifier = Modifier.size(buttonSize * 0.42f))
+            }
         }
-        SideButton(right, colors, Modifier.weight(1f))
+        SideButton(right)
     }
 }
 
+/** Keeps its room when there is no action, so the main button stays in the middle. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SideButton(action: SideAction?, colors: ToolColors, modifier: Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        if (action != null) {
-            WordButton(action.label, colors.textSoft, enabled = action.enabled, onClick = action.onClick)
+private fun SideButton(action: SideAction?) {
+    val scale by animateFloatAsState(
+        targetValue = if (action == null) 0f else 1f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow),
+        label = "side button",
+    )
+    // What was there last, so it can shrink away.
+    var shown by remember { mutableStateOf(action) }
+    if (action != null) shown = action
+
+    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+        val side = shown
+        if (side != null && scale > 0.01f) {
+            TooltipBox(
+                positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+                tooltip = { PlainTooltip { Text(side.label) } },
+                state = rememberTooltipState(),
+            ) {
+                FilledTonalIconButton(
+                    onClick = side.onClick,
+                    enabled = side.enabled && action != null,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                        },
+                ) {
+                    Icon(side.icon, contentDescription = side.label)
+                }
+            }
         }
     }
 }
 
-/** A button that is just a word. */
-@Composable
-fun WordButton(label: String, color: Color, enabled: Boolean = true, onClick: () -> Unit) {
-    PillButton(Modifier.alpha(if (enabled) 1f else 0.3f), Color.Transparent, enabled, onClick) {
-        Text(
-            label,
-            color = color,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+/** A light tick, like a click wheel. */
+fun View.performTick() {
+    performHapticFeedback(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+        } else {
+            HapticFeedbackConstants.CLOCK_TICK
+        },
+    )
 }
 
-/** A filled button with a word, for the few places that need one. */
-@Composable
-fun FilledButton(label: String, colors: ToolColors, enabled: Boolean = true, onClick: () -> Unit) {
-    PillButton(Modifier.alpha(if (enabled) 1f else 0.3f), colors.ink, enabled, onClick) {
-        Text(label, color = colors.background, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
-}
-
-@Composable
-private fun PillButton(
-    modifier: Modifier,
-    background: Color,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    Box(
-        modifier = modifier
-            .clip(CircleShape)
-            .background(background)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center,
-        content = content,
+private fun View.performConfirm() {
+    performHapticFeedback(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            HapticFeedbackConstants.CONFIRM
+        } else {
+            HapticFeedbackConstants.VIRTUAL_KEY
+        },
     )
 }

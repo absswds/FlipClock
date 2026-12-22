@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.binbi.flipclock.core.time.TimeFormat
+import com.binbi.flipclock.ui.theme.DYNAMIC_THEME_ID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -97,7 +98,8 @@ class SettingsRepository(context: Context) {
         when (themeId) {
             "paper_desk",
             "classic_black",
-            "pure_black" -> themeId
+            "pure_black",
+            DYNAMIC_THEME_ID -> themeId
             else -> "paper_desk"
         }
 }

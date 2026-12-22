@@ -28,7 +28,7 @@ A calm flip-clock for desk, bedside, and focus. Ships as a React web app and a n
 | Requirement | Value |
 |---|---|
 | minSdk | 26 (Android 8.0 Oreo) |
-| Target SDK | 35 (Android 15) |
+| Target SDK | 34 (Android 14) |
 | Language | Kotlin + Jetpack Compose |
 
 ## Quick Start
@@ -73,6 +73,11 @@ build.bat
 - Manual time-zone override for the main clock
 - Language-aware default signature
 - Completion chime for timer, countdown, and Pomodoro
+- On Android, native Material 3 with system features:
+  - Timer, focus and stopwatch keep going in the background, with notification controls and an alert when time is up
+  - Home screen widgets, a screen saver, a Quick Settings tile, app shortcuts, and themed icons
+  - Wallpaper colors as a fourth theme (Android 12+)
+  - "Set a timer for five minutes" from the assistant or other apps
 - Local persistence: browser localStorage (Web) / DataStore Preferences (Android)
 
 ## Development

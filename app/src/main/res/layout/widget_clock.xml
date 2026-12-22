@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Just the two cards, without a background, so they stand on the wallpaper. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:baselineAligned="false"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="ltr"
+    android:orientation="horizontal"
+    android:padding="4dp">
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/hour_top"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_card_top"
+                android:tint="@color/widget_card_top" />
+
+            <ImageView
+                android:id="@+id/hour_bottom"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_card_bottom"
+                android:tint="@color/widget_card_bottom" />
+        </LinearLayout>
+
+        <TextClock
+            android:id="@+id/hour"
+            style="@style/Widget.FlipClock.Digits"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:format12Hour="h"
+            android:format24Hour="HH" />
+
+        <ImageView
+            android:id="@+id/hour_hinge"
+            android:layout_width="match_parent"
+            android:layout_height="2dp"
+            android:layout_gravity="center_vertical"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:src="@drawable/widget_hinge"
+            android:tint="@color/widget_hinge" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="8dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/minute_top"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_card_top"
+                android:tint="@color/widget_card_top" />
+
+            <ImageView
+                android:id="@+id/minute_bottom"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_card_bottom"
+                android:tint="@color/widget_card_bottom" />
+        </LinearLayout>
+
+        <TextClock
+            android:id="@+id/minute"
+            style="@style/Widget.FlipClock.Digits"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:format12Hour="mm"
+            android:format24Hour="mm" />
+
+        <ImageView
+            android:id="@+id/minute_hinge"
+            android:layout_width="match_parent"
+            android:layout_height="2dp"
+            android:layout_gravity="center_vertical"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY"
+            android:src="@drawable/widget_hinge"
+            android:tint="@color/widget_hinge" />
+    </FrameLayout>
+</LinearLayout>

@@ -3,71 +3,74 @@ package com.binbi.flipclock.productivity
 import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.binbi.flipclock.core.settings.AppLanguage
 import com.binbi.flipclock.core.settings.appLocale
 import com.binbi.flipclock.core.settings.labelFor
 import com.binbi.flipclock.ui.theme.ClockTheme
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+
+private const val MAX_TITLE_LENGTH = 30
 
 @Composable
 fun CountdownScreen(
@@ -78,39 +81,78 @@ fun CountdownScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     var toDelete by remember { mutableStateOf<CountdownTarget?>(null) }
+    var showCreate by rememberSaveable { mutableStateOf(false) }
+    if (!state.isLoaded) return
 
-    ToolSurface(theme, modifier) { size, colors ->
-        val hero = @Composable { heroModifier: Modifier ->
-            CountdownHero(state, theme, colors, size, language, viewModel::restorePresets, heroModifier)
-        }
-        val list = @Composable { listModifier: Modifier ->
-            TargetList(state, viewModel, language, colors, onDelete = { toDelete = it }, modifier = listModifier)
-        }
-        if (size.isWide) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (size.isShort) 56.dp else 96.dp),
-            ) {
-                // As wide as its cards, so the list stays close to them.
-                hero(Modifier.weight(1f, fill = false))
-                list(Modifier.width(320.dp))
+    Box(modifier.fillMaxSize()) {
+        var isWide by remember { mutableStateOf(false) }
+        // Clear of the floating button.
+        ToolSurface(bottomSpace = 96.dp) { size ->
+            isWide = size.isWide
+            val hero = @Composable { heroModifier: Modifier ->
+                CountdownHero(state, theme, size, language, viewModel::restorePresets, heroModifier)
             }
-        } else {
-            hero(Modifier.widthIn(max = 480.dp).fillMaxWidth())
-            list(Modifier.widthIn(max = 480.dp).fillMaxWidth())
+            val list = @Composable { listModifier: Modifier ->
+                TargetList(
+                    state = state,
+                    language = language,
+                    onSelect = viewModel::selectTarget,
+                    onDelete = { toDelete = it },
+                    modifier = listModifier,
+                )
+            }
+            if (size.isWide) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(if (size.isShort) 32.dp else 72.dp),
+                ) {
+                    // As wide as its cards, so the list stays close to them.
+                    hero(Modifier.weight(1f, fill = false))
+                    Column(Modifier.width(320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        list(Modifier)
+                        FilledTonalButton(onClick = { showCreate = true }) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(labelFor(language, "new_countdown"))
+                        }
+                    }
+                }
+            } else {
+                hero(Modifier.widthIn(max = 480.dp).fillMaxWidth())
+                list(Modifier.widthIn(max = 480.dp).fillMaxWidth())
+            }
         }
-
-        toDelete?.let { target ->
-            DeleteDialog(
-                title = countdownTitle(target, language),
-                language = language,
-                onDismiss = { toDelete = null },
-                onConfirm = {
-                    viewModel.deleteTarget(target.id)
-                    toDelete = null
-                },
+        if (!isWide) {
+            ExtendedFloatingActionButton(
+                text = { Text(labelFor(language, "new_countdown")) },
+                // The button hides its text from screen readers, so the icon has to say it.
+                icon = { Icon(Icons.Rounded.Add, contentDescription = labelFor(language, "new_countdown")) },
+                onClick = { showCreate = true },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )
         }
+    }
+
+    toDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { toDelete = null },
+            icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+            title = { Text(labelFor(language, "delete_confirm")) },
+            text = { Text(countdownTitle(target, language)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteTarget(target.id)
+                    toDelete = null
+                }) { Text(labelFor(language, "delete"), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { toDelete = null }) { Text(labelFor(language, "cancel")) }
+            },
+        )
+    }
+
+    if (showCreate) {
+        CreateSheet(language, onAdd = viewModel::addTarget, onClose = { showCreate = false })
     }
 }
 
@@ -118,57 +160,57 @@ fun CountdownScreen(
 private fun CountdownHero(
     state: CountdownUiState,
     theme: ClockTheme,
-    colors: ToolColors,
     size: ToolSize,
     language: AppLanguage,
     onRestorePresets: () -> Unit,
     modifier: Modifier,
 ) {
-    Column(modifier) {
+    Column(modifier.animateContentSize()) {
         val target = state.selectedTarget
-        val titleSize = if (size.isShort) 26.sp else if (size.isWide) 40.sp else 32.sp
+        val type = MaterialTheme.typography
         Text(
             text = target?.let { countdownTitle(it, language) } ?: labelFor(language, "no_target"),
-            color = colors.text,
-            fontSize = titleSize,
-            lineHeight = titleSize * 1.2f,
-            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = if (size.isShort) type.headlineSmall else if (size.isWide) type.displaySmall else type.headlineLarge,
         )
         if (target == null) {
             Spacer(Modifier.height(20.dp))
-            FilledButton(labelFor(language, "restore_presets"), colors, onClick = onRestorePresets)
+            Button(onClick = onRestorePresets) { Text(labelFor(language, "restore_presets")) }
             return@Column
         }
-        Text(formatDate(target.date, language), color = colors.textSoft, fontSize = 16.sp)
+        Text(
+            formatDate(target.date, language),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = type.bodyLarge,
+        )
 
         val remaining = state.remaining
-        Spacer(Modifier.height(if (size.isShort) 12.dp else 28.dp))
+        Spacer(Modifier.height(if (size.isShort) 12.dp else 24.dp))
         // On the last day the hours take over from the big day cards.
         if (remaining.days > 0) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 FlipStage(
                     text = remaining.days.toString(),
                     theme = theme,
-                    stageHeight = size.height * if (size.isWide) 0.32f else 0.26f,
+                    stageHeight = size.height * if (size.isWide) 0.32f else 0.28f,
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Text(
                     dayUnit(remaining.days, language),
-                    color = colors.text,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = type.headlineSmall,
                     maxLines = 1,
                 )
             }
-            Spacer(Modifier.height(if (size.isShort) 12.dp else 22.dp))
+            Spacer(Modifier.height(if (size.isShort) 12.dp else 20.dp))
         }
         FlipStage(
             text = "%02d:%02d:%02d".format(Locale.ROOT, remaining.hours, remaining.minutes, remaining.seconds),
             theme = theme,
             stageHeight = if (remaining.days > 0) {
-                (size.height * 0.11f).coerceIn(48.dp, 100.dp)
+                (size.height * 0.12f).coerceIn(48.dp, 100.dp)
             } else {
-                size.height * 0.24f
+                size.height * 0.26f
             },
         )
     }
@@ -177,201 +219,93 @@ private fun CountdownHero(
 @Composable
 private fun TargetList(
     state: CountdownUiState,
-    viewModel: CountdownViewModel,
     language: AppLanguage,
-    colors: ToolColors,
+    onSelect: (String) -> Unit,
     onDelete: (CountdownTarget) -> Unit,
     modifier: Modifier,
 ) {
-    var showCreate by remember { mutableStateOf(false) }
-
-    Column(modifier) {
+    Column(modifier.selectableGroup().animateContentSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         state.targets.forEach { target ->
-            TargetRow(
-                title = countdownTitle(target, language),
-                days = state.daysLeft[target.id] ?: 0L,
-                selected = target.id == state.selectedTarget?.id,
-                language = language,
-                colors = colors,
-                onSelect = { viewModel.selectTarget(target.id) },
-                onDelete = { onDelete(target) },
+            val title = countdownTitle(target, language)
+            val selected = target.id == state.selectedTarget?.id
+            val days = state.daysLeft[target.id] ?: 0L
+            val container by animateColorAsState(
+                if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                label = "target",
             )
-            HorizontalDivider(color = colors.line)
-        }
-        if (showCreate) {
-            Spacer(Modifier.height(16.dp))
-            CreatePanel(state, viewModel, language, colors, onClose = { showCreate = false })
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showCreate = true }
-                    .height(56.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null, tint = colors.textSoft, modifier = Modifier.size(20.dp))
-                Text(labelFor(language, "custom"), color = colors.textSoft, fontSize = 16.sp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun TargetRow(
-    title: String,
-    days: Long,
-    selected: Boolean,
-    language: AppLanguage,
-    colors: ToolColors,
-    onSelect: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, onClick = onSelect)
-            .heightIn(min = 56.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (selected) {
-            // The selected target gets the red mark.
-            Box(Modifier.size(width = 3.dp, height = 18.dp).background(colors.mark, CircleShape))
-            Spacer(Modifier.width(10.dp))
-        }
-        Text(
-            title,
-            modifier = Modifier.weight(1f),
-            color = if (selected) colors.text else colors.textSoft,
-            fontSize = 16.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.width(16.dp))
-        Text(days.toString(), color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-        Text(" ${dayUnit(days, language)}", color = colors.textSoft, fontSize = 14.sp)
-        IconButton(onClick = onDelete) {
-            Icon(
-                Icons.Filled.Close,
-                contentDescription = "${labelFor(language, "delete")} $title",
-                tint = colors.textSoft.copy(alpha = 0.55f),
-                modifier = Modifier.size(16.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun DeleteDialog(title: String, language: AppLanguage, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(labelFor(language, "delete_confirm"), fontSize = 20.sp, fontWeight = FontWeight.SemiBold) },
-        text = { Text(title) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(labelFor(language, "delete"), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(labelFor(language, "cancel")) }
-        },
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
-@Composable
-private fun CreatePanel(
-    state: CountdownUiState,
-    viewModel: CountdownViewModel,
-    language: AppLanguage,
-    colors: ToolColors,
-    onClose: () -> Unit,
-) {
-    var showDatePicker by remember { mutableStateOf(false) }
-    val datePickerState = rememberDatePickerState()
-
-    if (showDatePicker) {
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    // The picker reports midnight UTC of the chosen day, whatever the device's zone.
-                    datePickerState.selectedDateMillis?.let { millis ->
-                        viewModel.setDateDraft(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString())
+            val content = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
+            ListItem(
+                headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                trailingContent = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("$days ${dayUnit(days, language)}", style = MaterialTheme.typography.titleMedium, color = content)
+                        IconButton(onClick = { onDelete(target) }) {
+                            Icon(
+                                Icons.Outlined.Delete,
+                                contentDescription = "${labelFor(language, "delete")} $title",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
-                    showDatePicker = false
-                }) { Text("OK") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text(labelFor(language, "cancel")) }
-            },
-        ) {
-            DatePicker(state = datePickerState)
+                },
+                colors = ListItemDefaults.colors(containerColor = container, headlineColor = content),
+                modifier = Modifier
+                    .clip(MaterialTheme.shapes.large)
+                    .selectable(selected = selected, role = Role.RadioButton) { onSelect(target.id) },
+            )
         }
     }
+}
 
-    val fieldColors = TextFieldDefaults.colors(
-        focusedContainerColor = colors.background,
-        unfocusedContainerColor = colors.background,
-        disabledContainerColor = colors.background,
-        focusedIndicatorColor = Color.Transparent,
-        unfocusedIndicatorColor = Color.Transparent,
-        disabledIndicatorColor = Color.Transparent,
-        focusedLabelColor = colors.textSoft,
-        disabledTextColor = colors.text,
-        disabledLabelColor = colors.textSoft,
-    )
-    val fieldShape = RoundedCornerShape(12.dp)
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CreateSheet(language: AppLanguage, onAdd: (String, LocalDate) -> Unit, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val dateState = remember(language) { DatePickerState(locale = appLocale(language)) }
+    var title by rememberSaveable { mutableStateOf("") }
+    val date = dateState.selectedDateMillis
 
-    // On a phone the panel opens at the bottom of the list, under the mode bar.
-    val requester = remember { BringIntoViewRequester() }
-    var panelSize by remember { mutableStateOf(IntSize.Zero) }
-    val barSpace = with(LocalDensity.current) { ModeBarSpace.toPx() }
-    LaunchedEffect(Unit) {
-        requester.bringIntoView(Rect(0f, 0f, panelSize.width.toFloat(), panelSize.height + barSpace))
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .bringIntoViewRequester(requester)
-            .onSizeChanged { panelSize = it }
-            .clip(RoundedCornerShape(16.dp))
-            .background(colors.panel)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        TextField(
-            value = state.titleDraft,
-            onValueChange = viewModel::setTitleDraft,
-            label = { Text(labelFor(language, "title")) },
-            singleLine = true,
-            colors = fieldColors,
-            shape = fieldShape,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        TextField(
-            value = state.dateDraft,
-            onValueChange = {},
-            enabled = false,
-            label = { Text(labelFor(language, "date_hint")) },
-            singleLine = true,
-            colors = fieldColors,
-            shape = fieldShape,
-            modifier = Modifier.fillMaxWidth().clip(fieldShape).clickable { showDatePicker = true },
-        )
-        Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            WordButton(labelFor(language, "cancel"), colors.textSoft, onClick = onClose)
-            FilledButton(
-                label = labelFor(language, "add"),
-                colors = colors,
-                enabled = state.titleDraft.isNotBlank() && state.dateDraft.isNotBlank(),
-                onClick = {
-                    viewModel.addDraftTarget()
-                    onClose()
-                },
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(labelFor(language, "new_countdown"), style = MaterialTheme.typography.headlineSmall)
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it.take(MAX_TITLE_LENGTH) },
+                label = { Text(labelFor(language, "title")) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
             )
+            DatePicker(
+                state = dateState,
+                title = null,
+                headline = null,
+                showModeToggle = false,
+                colors = DatePickerDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+            Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                fun close() {
+                    scope.launch { sheetState.hide() }.invokeOnCompletion { onClose() }
+                }
+                TextButton(onClick = ::close) { Text(labelFor(language, "cancel")) }
+                Button(
+                    enabled = title.isNotBlank() && date != null,
+                    onClick = {
+                        // The picker reports midnight UTC of the chosen day, whatever the device's zone.
+                        if (date != null) onAdd(title, Instant.ofEpochMilli(date).atZone(ZoneOffset.UTC).toLocalDate())
+                        close()
+                    },
+                ) { Text(labelFor(language, "add")) }
+            }
         }
     }
 }
@@ -380,14 +314,14 @@ private fun formatDate(date: LocalDate, language: AppLanguage): String =
     date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(appLocale(language)))
 
 /** "day" or "days", in the forms the language has. */
-private fun dayUnit(days: Long, language: AppLanguage): String =
+fun dayUnit(days: Long, language: AppLanguage): String =
     runCatching {
         val text = MeasureFormat.getInstance(appLocale(language), MeasureFormat.FormatWidth.WIDE)
             .format(Measure(days, MeasureUnit.DAY))
         Regex("[\\p{L}\\p{M}]+").find(text)?.value
     }.getOrNull() ?: labelFor(language, "days")
 
-private fun countdownTitle(target: CountdownTarget, language: AppLanguage): String =
+fun countdownTitle(target: CountdownTarget, language: AppLanguage): String =
     if (!target.isPreset) {
         target.title
     } else {

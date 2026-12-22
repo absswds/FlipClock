@@ -6,8 +6,9 @@ import com.binbi.flipclock.core.settings.AppLanguage
 import com.binbi.flipclock.core.settings.SettingsRepository
 import com.binbi.flipclock.core.settings.UserSettings
 import com.binbi.flipclock.core.time.TimeFormat
-import com.binbi.flipclock.ui.theme.ClockTheme
 import com.binbi.flipclock.ui.theme.ClockThemePresets
+import com.binbi.flipclock.ui.theme.DYNAMIC_THEME_ID
+import com.binbi.flipclock.ui.theme.supportsDynamicTheme
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -25,7 +26,8 @@ class SettingsViewModel(
             UserSettings(),
         )
 
-    val themes: List<ClockTheme> = ClockThemePresets.all
+    val themeIds: List<String> =
+        ClockThemePresets.all.map { it.id } + listOfNotNull(DYNAMIC_THEME_ID.takeIf { supportsDynamicTheme })
     val languages: List<AppLanguage> = AppLanguage.selectable
     val detectedTimezone: String = TimeZone.getDefault().id
 

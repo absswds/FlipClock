@@ -28,7 +28,7 @@
 | 项目 | 版本 |
 |---|---|
 | minSdk | 26（Android 8.0 Oreo） |
-| Target SDK | 35（Android 15） |
+| Target SDK | 34（Android 14） |
 | 语言 | Kotlin + Jetpack Compose |
 
 ## 快速开始
@@ -73,6 +73,11 @@ build.bat
 - 支持手动时区切换
 - 签名随语言自动切换
 - 计时器、倒数日、番茄钟完成时播放提示音
+- Android 端采用原生 Material 3，并接入系统功能：
+  - 计时器、番茄钟、秒表可在后台继续，通知栏可直接操作，到点提醒
+  - 桌面小组件、屏保、快捷设置开关、长按图标快捷方式、主题图标
+  - 第四套主题“跟随壁纸”（Android 12 及以上）
+  - 可由语音助手或其他应用设置计时器
 - 本地持久化：Web 用 localStorage，Android 用 DataStore
 
 ## 开发

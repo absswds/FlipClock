@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,6 +39,7 @@ fun ClockScreen(
     state: ClockUiState,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onTap: () -> Unit = {},
     burnInOffset: Pair<Dp, Dp> = 0.dp to 0.dp,
 ) {
     Box(
@@ -44,13 +47,14 @@ fun ClockScreen(
             .fillMaxSize()
             .background(state.theme.background)
             .pointerInput(Unit) {
-                detectTapGestures(onLongPress = { onSettingsClick() })
+                detectTapGestures(onTap = { onTap() }, onLongPress = { onSettingsClick() })
             },
     ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .systemBarsPadding()
+                // Not the system bars: they are hidden here, and sliding away must not move the clock.
+                .windowInsetsPadding(WindowInsets.displayCutout)
                 .offset(x = burnInOffset.first, y = burnInOffset.second)
                 .padding(horizontal = 24.dp, vertical = 22.dp),
         ) {

@@ -46,10 +46,6 @@ class ProductivityRepository(context: Context) {
         )
     }
 
-    suspend fun setTimerDefaultMillis(millis: Long) {
-        appContext.productivityDataStore.edit { it[Keys.timerDefaultMillis] = millis.coerceAtLeast(1_000L) }
-    }
-
     suspend fun saveCountdownTarget(target: CountdownTarget) {
         appContext.productivityDataStore.edit { prefs ->
             val current = decodeTargets(prefs[Keys.countdownTargets].orEmpty())
@@ -86,14 +82,6 @@ class ProductivityRepository(context: Context) {
 
     suspend fun restorePresets() {
         appContext.productivityDataStore.edit { it.remove(Keys.hiddenPresetKeys) }
-    }
-
-    suspend fun setPomodoroSettings(settings: PomodoroSettings) {
-        appContext.productivityDataStore.edit {
-            it[Keys.pomodoroFocusMinutes] = settings.focusMinutes.coerceAtLeast(1)
-            it[Keys.pomodoroShortBreakMinutes] = settings.shortBreakMinutes.coerceAtLeast(1)
-            it[Keys.pomodoroLongBreakMinutes] = settings.longBreakMinutes.coerceAtLeast(1)
-        }
     }
 
     private fun encodeTargets(targets: List<CountdownTarget>): String =
