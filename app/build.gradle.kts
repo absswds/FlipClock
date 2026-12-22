@@ -14,11 +14,16 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
+        // Without this, libraries bring their texts in some 80 languages.
+        resourceConfigurations += listOf("en", "zh", "ja", "ko", "fr", "de", "es", "pt", "ru", "ar")
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // Lets everyone build an app that installs. A store needs a key of its own.
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -32,6 +37,10 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+    }
+    packaging {
+        // Only read by Kotlin reflection and debuggers.
+        resources.excludes += listOf("kotlin/**", "DebugProbesKt.bin", "META-INF/*.version")
     }
     testOptions {
         unitTests {

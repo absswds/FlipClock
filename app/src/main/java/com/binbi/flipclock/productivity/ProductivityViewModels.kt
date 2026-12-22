@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -107,9 +108,12 @@ class CountdownViewModel(
             }
         }
         viewModelScope.launch {
-            while (true) {
-                delay(1_000L - clock.millis() % 1_000L)
-                rebuild()
+            // Counts only while the page is on the screen.
+            _uiState.subscriptionCount.map { it > 0 }.distinctUntilChanged().collectLatest { isWatched ->
+                while (isWatched) {
+                    rebuild()
+                    delay(1_000L - clock.millis() % 1_000L)
+                }
             }
         }
     }

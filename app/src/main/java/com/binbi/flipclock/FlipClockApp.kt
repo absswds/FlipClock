@@ -59,7 +59,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,6 +80,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -159,8 +159,8 @@ fun FlipClockApp(requested: AppDestination? = null, onRequestHandled: () -> Unit
     }
 
     // Nothing to show until the theme is known; guessing would flash the wrong one.
-    val clock = clockViewModel.uiState.collectAsState().value ?: return
-    val settings by settingsViewModel.settings.collectAsState()
+    val clock = clockViewModel.uiState.collectAsStateWithLifecycle().value ?: return
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val language = resolveAppLanguage(settings.language)
     val look = rememberClockLook(settings.themeId)
 
