@@ -42,6 +42,13 @@ You can also:
 
 Your settings stay on your device.
 
+## Small and light
+
+- **1.5 MB on Android**: the whole app is smaller than a single photo
+- **Under 100 KB on the web**: that is everything the first visit downloads, font included
+- **Rests when you do**: the clock stops counting while it is off the screen, and alarms wake the phone only when a timer ends
+- **No internet access on Android**: the app does not even ask for it, so it cannot send anything about you
+
 ## Themes
 
 <table>
@@ -91,7 +98,7 @@ npm run build    # web/dist
 
 ```bash
 sh gradlew :app:testDebugUnitTest
-sh gradlew :app:assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
+sh gradlew :app:assembleRelease  # app/build/outputs/apk/release/app-release.apk
 ```
 
 **Windows**: a small [Go](https://go.dev/) 1.23 launcher with the web app inside. It opens in an Edge or Chrome app window, or in your default browser.

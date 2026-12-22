@@ -42,6 +42,13 @@
 
 所有设置都只保存在你的设备上。
 
+## 小巧省电
+
+- **安卓版只有 1.5 MB**：整个应用比一张照片还小
+- **网页版不到 100 KB**：第一次打开要下载的全部内容，连字体都算上
+- **看不见就休息**：时钟离开屏幕就停止刷新，计时只靠系统闹钟，到点才唤醒手机
+- **安卓版不联网**：连联网权限都没有申请，想传数据也传不出去
+
 ## 主题
 
 <table>
@@ -91,7 +98,7 @@ npm run build    # web/dist
 
 ```bash
 sh gradlew :app:testDebugUnitTest
-sh gradlew :app:assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
+sh gradlew :app:assembleRelease  # app/build/outputs/apk/release/app-release.apk
 ```
 
 **Windows**：用 [Go](https://go.dev/) 1.23 写的小启动器，网页版打包在里面，优先用 Edge 或 Chrome 的应用窗口打开，否则用默认浏览器。
